@@ -28,4 +28,27 @@ test('competing volunteers, permissions, rollback and totals',async t=>{
   await api('deliver',{id,user:owner})
   await api('deliver',{id,user:owner},409)
   assert.equal((await api('view')).need[0].qty,0)
+  const jackets={...claim,stock:d.stock[1].id,qty:6}
+  await api('claim',jackets,400)
+  jackets.need=d.need[2].id
+  const booked=await api('claim',jackets)
+  const revise={need:jackets.need,version:booked.need[2].version,qty:2}
+  await api('revise',revise,403)
+  const changed=await api('revise',{...revise,key:admin})
+  await api('revise',{...revise,key:admin},409)
+  const held=changed.runs.find(x=>x.status==='Needs rerouting')
+  assert.equal(held.qty,4)
+  assert.equal(changed.stock[1].qty,2)
+  await api('deliver',{id:held.id},409)
+  const extra=await api('post',{key:admin,kind:'need',item:'Jackets',area:'North Delhi',name:'West',qty:3})
+  const route={id:held.id,need:extra.need.at(-1).id}
+  await api('redirect',{...route,user:other},403)
+  const redirected=await api('redirect',route)
+  await api('redirect',route,403) // The original pickup ID is retired.
+  const leftover=redirected.runs.find(x=>x.status==='Needs rerouting')
+  assert.equal(leftover.qty,1)
+  const returned=await api('release',{id:leftover.id})
+  assert.equal(returned.stock[1].qty,3)
+  assert.equal(returned.need[2].qty,0)
+  assert.equal(returned.need.at(-1).qty,0)
 })

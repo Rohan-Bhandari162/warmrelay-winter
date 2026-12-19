@@ -19,6 +19,14 @@ Open http://127.0.0.1:3000. No credentials required. Optional settings are in .e
 3. Reserve all twelve requested blankets for River shelter in the sample. Try the same request from the stale second browser. Expect a conflict and refresh.
 4. Release to restore both counts or confirm delivery. Refresh the coordinator page. Delivery is self-reported.
 
+## Changing shelter needs
+
+Post blankets and jackets separately with a neighbourhood. The destination selector shows matching items and puts same-neighbourhood requests first using case-insensitive text matching. This is a locality filter, not GPS distance. Older entries default to Local and Blankets.
+
+In the sample, reserve eight blankets for River shelter. Choose Edit need and set the remaining total to three, including assigned items but excluding completed deliveries. Five items now need rerouting. The volunteer can redirect them to Station night home or confirm their physical return. If only part fits, the balance stays assigned. Never confirm a return before stock is back.
+
+The oldest reservations retain priority. Version checks reject stale edits. The server blocks delivery to an invalidated destination immediately. Visible pages with reserved pickups check for changes every ten seconds and prompt for refresh. Refresh manually for other changes.
+
 ## Architecture
 
 ~~~mermaid

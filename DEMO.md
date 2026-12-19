@@ -1,4 +1,6 @@
 # WarmRelay demo
+Updated retake for the expanded workflow — use the sample drive. Show blankets and jackets, then reserve twelve blankets for River shelter. At 01:40 revise its need to eight in the coordinator tab. Refresh the volunteer tab and reroute four to Station night home. Confirm both deliveries before showing Cedar. The earlier MP4 covers the original blanket workflow only.
+
 Each row gives the screen capture time and spoken line.
 
 - 00:00  A cold night in Delhi. Two volunteers promise the same twelve blankets.
