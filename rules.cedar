@@ -1,3 +1,4 @@
+permit(principal, action == Action::"rescue", resource) when { context.owner };
 permit(principal, action == Action::"revise", resource) when { context.admin };
 permit(principal, action == Action::"redirect", resource) when { context.owner };
 permit(principal, action == Action::"view", resource);

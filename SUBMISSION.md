@@ -23,9 +23,9 @@ Engineering estimates from 1 to 5. Columns cover impact, originality, emotion, f
 
 ## Recording and submission
 
-Use DEMO.md for shot timings. At 02:04 show the authorization result after delivery. At 02:15 show rules.cedar. For a retake run npm test alongside the policy and point out Cedar deliver DENY. Avoid filming private URLs.
+Use the 2:42 AWS cut. At 01:27 the volunteer reviews the split. At 02:07 the receipt shows revision seven. At 02:19 the film shows selected AWS CLI results from that drive. The volunteer reports delivering twelve blankets across three handoffs. This is a fictional example, not field impact. See DEMO.md for timings. Keep private links out of frame.
 
-- [ ] Confirm check-in and AWS Builder Center student verification for each member. Confirm fast-track graduation eligibility separately.
+- [ ] Confirm check-in and AWS Builder Center student verification for each member. Check the earlier verification timing in fast-track section 06 and 2027/2028 eligibility separately.
 - [ ] Review narration and check the public repository signed out.
 - [ ] Upload the under-three-minute MP4 to YouTube unlisted or public. Test signed out.
 - [ ] Paste repository URL, YouTube link and write-up into the event form once per team. Target 21:30 IST on December 20, 2026. Save confirmation and stop development by the deadline.

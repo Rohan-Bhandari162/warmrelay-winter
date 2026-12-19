@@ -27,6 +27,8 @@ test('Lambda uses conditional writes across concurrent workers and preserves rer
     return JSON.parse(result.body)
   }
   assert.equal((await api('create',{},makeHandler(db,table,'https://elsewhere.test'))).statusCode,403)
+  assert.equal((await api('create',{name:'X'.repeat(5000)})).statusCode,413)
+  assert.equal((await api('create',{user:'not-a-browser-id'})).statusCode,400)
   const admin=key=(await ok(api('create',{name:'Cloud test',sample:true}))).key
   const drive=await ok(api('view'))
   key=drive.invite
@@ -49,6 +51,7 @@ test('Lambda uses conditional writes across concurrent workers and preserves rer
   const owner=race[0].statusCode===200?user:other
   const after=await ok(api('view'))
   assert.equal(after.stock[0].qty,6)
+  assert.equal(after.revision,2)
   assert.equal(after.runs.length,1)
   assert.ok(!JSON.stringify(after).includes(admin))
   assert.equal(after.runs[0].user,undefined)
@@ -61,4 +64,26 @@ test('Lambda uses conditional writes across concurrent workers and preserves rer
   assert.equal(final.need[1].qty,6)
   assert.equal(final.stock[0].qty,6)
   assert.ok(final.runs.every(r=>r.status==='Delivered'))
+  const coat={alias:'Test',stock:drive.stock[1].id,need:drive.need[2].id,qty:6}
+  const pick=await ok(api('claim',coat))
+  const revised=await ok(api('revise',{key:admin,need:coat.need,version:pick.need[2].version,qty:0}))
+  for(const [name,qty] of [['Hall',2],['Library',4]])
+    await ok(api('post',{key:admin,kind:'need',area:'North Delhi',name,item:'Jackets',qty}))
+  const held=(await ok(api('view'))).runs.find(r=>r.status==='Needs rerouting')
+  assert.deepEqual(held.plan.map(x=>x.qty),[4,2])
+  const payload={id:held.id,plan:held.plan}
+  assert.equal((await api('rescue',{...payload,user:other})).statusCode,403)
+  assert.equal((await api('rescue',{...payload,plan:held.plan.slice(1)})).statusCode,409)
+  const split=await ok(api('rescue',payload))
+  assert.equal(split.revision,revised.revision+3)
+  assert.equal(split.stock[1].qty,2)
+  assert.equal(split.need.at(-1).qty,0)
+  assert.equal(split.need.at(-2).qty,0)
+  assert.equal((await api('rescue',payload)).statusCode,403)
+  const full={...drive,stock:[{...drive.stock[0],name:'X'.repeat(301000)}]}
+  const bounded=makeHandler({async send(cmd){
+    assert.equal(cmd.constructor.name,'GetItemCommand')
+    return {Item:{admin:{S:admin},snapshot:{S:JSON.stringify(full)},revision:{N:'2'}}}
+  }},table,origin)
+  assert.equal((await api('claim',claim,bounded)).statusCode,413)
 })

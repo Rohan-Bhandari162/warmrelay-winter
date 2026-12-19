@@ -1,22 +1,22 @@
-# WarmRelay demo
-For an AWS recording after live verification, show the Amplify URL and main branch, the Lambda invocation metric and a changing DynamoDB revision. Keep account identifiers, invite keys and drive data out of frame. Use the AWS shots during 02:04–02:40. The original offline recording does not demonstrate cloud deployment.
-Updated retake for the expanded workflow — use the sample drive. Show blankets and jackets, then reserve twelve blankets for River shelter. At 01:40 revise its need to eight in the coordinator tab. Refresh the volunteer tab and reroute four to Station night home. Confirm both deliveries before showing Cedar. The earlier MP4 covers the original blanket workflow only.
+# WarmRelay · live AWS demonstration
 
-Each row gives the screen capture time and spoken line.
+The film uses a fictional sample drive on the public deployment, three isolated browser profiles and offline Windows narration. It cuts between profiles, shortens waits and holds key frames. The AWS slide formats selected fields from the Amplify, Lambda and DynamoDB CLI responses for this run. The UI receipt is a read-back, not a shelter signature.
 
-- 00:00  A cold night in Delhi. Two volunteers promise the same twelve blankets.
-- 00:10  One shelter may be left waiting. How can a coordinator catch that before anyone sets off?
-- 00:20  WarmRelay gives the group one shared ledger. Each new drive starts empty.
-- 00:30  The coordinator logs twelve blankets and an urgent request. These are fictional examples.
-- 00:40  Volunteers get a separate link. They can see the request, but cannot edit inventory.
-- 00:50  Asha chooses the pickup point, shelter and quantity.
-- 01:00  Both counts drop together. Twelve are reserved, zero delivered.
-- 01:10  Dev still has the old page open. He tries to take the same twelve.
-- 01:20  The server checks again inside a SQLite transaction. The second claim fails.
-- 01:30  After refresh, Dev sees Asha’s pickup. He cannot mark her delivery complete.
-- 01:40  Asha can release the stock if plans change, or confirm the handoff.
-- 01:52  Only now do twelve blankets count as delivered.
-- 02:04  The footer shows the live authorization decision from AWS open-source Cedar.
-- 02:15  Server policy from rules.cedar. Delivery requires the browser identity that claimed the pickup.
-- 02:28  The coordinator sees the same result after refresh. One pickup, one handoff.
-- 02:40  WarmRelay   /   Give a winter volunteer team a clear answer to “Who’s taking this one?”
+| Start | Screen | Narration |
+|---|---|---|
+| 00:00 | Cold open | In Delhi, two volunteers see the same request for twelve blankets. What happens if both promise to bring them? |
+| 00:09 | Sample drive | WarmRelay helps a campus group coordinate winter donations. This is a fictional drive running on the live site. |
+| 00:18 | Coordinator invitation | The coordinator shares a volunteer link. The campus gate has eighteen blankets and eight jackets. Each has its own count. |
+| 00:29 | Asha selects River shelter | Asha chooses twelve blankets for River Shelter. Requests in the pickup neighbourhood appear first. |
+| 00:37 | Stock reserved | Watch the blanket count. Six are available. Twelve are assigned. Nothing has been delivered yet. |
+| 00:47 | Dev tries a stale claim | Dev still has an old page open. He tries to reserve those same twelve. The server rejects his claim. |
+| 00:57 | Dev refreshes | After refreshing, Dev sees Asha already has the pickup. Only her browser can confirm her delivery. |
+| 01:06 | Coordinator revises request | On the way, Asha gets a call. River Shelter now needs only four blankets. The coordinator updates the total. |
+| 01:17 | Items held in transit | Eight blankets need another destination. They stay with Asha. Counting them as campus stock would promise them twice. |
+| 01:27 | Asha reviews the split | WarmRelay suggests three for the urgent community hall and five for the station. Asha reviews both stops. |
+| 01:36 | Atomic reassignment | One acceptance saves both changes together. If either request changes first, the whole proposal must be reviewed again. |
+| 01:46 | Three handoffs | At each stop, Asha marks a separate handoff. These are reports from the volunteer. A shelter signature is not required. |
+| 01:57 | Coordinator reconciles stock | The coordinator reloads. Twelve blankets delivered, six still available, and all eight jackets untouched. |
+| 02:07 | AWS receipt | Amplify hosts the site. API Gateway calls Lambda, where Cedar checks permissions. The receipt shows drive revision seven. |
+| 02:19 | AWS CLI results | These are selected AWS command line results. DynamoDB confirms revision seven. A conditional write prevents competing updates from overwriting each other. |
+| 02:32 | Final count | One request changed on the road. All twelve blankets are accounted for. That is the promise of WarmRelay. |

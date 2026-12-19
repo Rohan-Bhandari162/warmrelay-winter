@@ -25,8 +25,12 @@ function makeHandler(client,TableName,origin){
     const {Item}=await client.send(new GetItemCommand({TableName,Key:{invite:{S:invite}},ConsistentRead:true}))
     check(Item && (b.key===invite || b.key===Item.admin.S),'Drive unavailable. Check the invite link.',404)
     const {data,output}=updateDrive(b,{invite,admin:Item.admin.S,data:Item.snapshot.S})
-    if(b.action!=='view')await save(invite,Item.admin.S,data,Number(Item.revision.N))
-    return output
+    const revision=Number(Item.revision.N)
+    if(b.action!=='view'){
+      if(['post','claim'].includes(b.action))check(Buffer.byteLength(data)<300000,'Start a new drive. Remaining capacity is reserved for closing existing pickups.',413)
+      await save(invite,Item.admin.S,data,revision)
+    }
+    return {...output,revision:revision+Number(b.action!=='view')}
   }
   function respond(statusCode,value){
     return {statusCode,headers:{'content-type':'application/json','cache-control':'no-store'},body:JSON.stringify(value)}
@@ -38,7 +42,8 @@ function makeHandler(client,TableName,origin){
       check(!event.isBase64Encoded && typeof event.body==='string' && Buffer.byteLength(event.body)<4096,'Invalid or oversized request.',413)
       let b
       try{b=JSON.parse(event.body)}catch{check(false,'Invalid JSON.')}
-      return respond(200,await execute(b))
+      const result=await execute(b)
+      return respond(200,{...result,requestId:event.requestContext.requestId})
     }catch(e){
       if(e.name==='ConditionalCheckFailedException')return respond(409,{error:'Drive changed. Refresh before trying again.'})
       if(e.status)return respond(e.status,{error:e.message})

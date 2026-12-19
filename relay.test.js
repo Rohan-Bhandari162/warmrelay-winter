@@ -9,7 +9,8 @@ test('competing volunteers, permissions, rollback and totals',async t=>{
   let key
   async function api(action,data={},status=200){
     const r=await fetch('http://127.0.0.1:'+server.address().port+'/api',{method:'POST',body:JSON.stringify({action,key,user,...data})})
-    assert.equal(r.status,status)
+    if(status!==null)assert.equal(r.status,status)
+    else return r.status
     return r.json()
   }
   key=(await api('create',{name:'Test',sample:true})).key
@@ -18,8 +19,8 @@ test('competing volunteers, permissions, rollback and totals',async t=>{
   await api('post',{kind:'stock',qty:4,name:'Extra'},403)
   const claim={alias:'A',qty:12,stock:d.stock[0].id,need:d.need[0].id}
   await api('claim',{...claim,qty:-1},400)
-  const race=await Promise.allSettled([api('claim',claim),api('claim',{...claim,user:other})])
-  assert.equal(race.filter(x=>x.status==='fulfilled').length,1)
+  const race=await Promise.all([api('claim',claim,null),api('claim',{...claim,user:other},null)])
+  assert.deepEqual(race.sort(),[200,409])
   await api('claim',claim,409)
   const r=(await api('view')).runs[0],owner=r.mine?user:other
   await api('deliver',{id:r.id,user:r.mine?other:user},403)
