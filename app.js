@@ -1,4 +1,5 @@
 const page=document.querySelector('#page'), notice=document.querySelector('#notice')
+const apiEndpoint='/api'
 const user=localStorage.relayUser ||= crypto.randomUUID()
 let key=location.hash.slice(1), busy=false
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -8,7 +9,8 @@ async function send(action,data={}){
   busy=true
   notice.textContent='Working…'
   try{
-    const resp=await fetch('/api',{method:'POST',body:JSON.stringify({...data,qty:Number(data.qty),action,user,key})})
+    const resp=await fetch(apiEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,qty:Number(data.qty),action,user,key})})
+    if(resp.status===429){notice.textContent='Busy right now. Please retry in a few seconds.';return}
     const d=await resp.json()
     if(!resp.ok){notice.textContent=d.error;return}
     if(d.key){location.hash=d.key;return}
@@ -27,7 +29,7 @@ function render(d){
     window.watchDrive=setInterval(async()=>{
       if(busy||document.hidden)return
       try{
-        const response=await fetch('/api',{method:'POST',body:JSON.stringify({user,key,action:'view'})})
+        const response=await fetch(apiEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user,key,action:'view'})})
         const next=await response.json()
         if(!response.ok)throw Error()
         if(!busy && d.runs.some(r=>r.mine && r.status==='Reserved' && !next.runs.some(x=>x.id===r.id && x.status==='Reserved'))){

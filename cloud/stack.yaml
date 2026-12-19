@@ -1,0 +1,123 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: WarmRelay winter relief application
+Resources:
+  Site:
+    Type: AWS::Amplify::App
+    Properties:
+      Name: !Ref AWS::StackName
+      Platform: WEB
+  Main:
+    Type: AWS::Amplify::Branch
+    Properties:
+      AppId: !GetAtt Site.AppId
+      BranchName: main
+      EnableAutoBuild: false
+      Stage: PRODUCTION
+  Drives:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: invite
+          AttributeType: S
+      KeySchema:
+        - AttributeName: invite
+          KeyType: HASH
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-api'
+      RetentionInDays: 7
+  RuntimeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: DriveStorage
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem]
+                Resource: !GetAtt Drives.Arn
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt Logs.Arn
+  Worker:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-api'
+      Runtime: nodejs24.x
+      Handler: index.handler
+      Role: !GetAtt RuntimeRole.Arn
+      MemorySize: 512
+      Timeout: 12
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref Drives
+          SITE_ORIGIN: !Sub 'https://main.${Site.DefaultDomain}'
+      # Fail closed until the deploy script uploads and checks the application ZIP.
+      Code:
+        ZipFile: |
+          exports.handler = async () => ({statusCode:503, body:'Deployment in progress'})
+  Api:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Ref AWS::StackName
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - !Sub 'https://main.${Site.DefaultDomain}'
+        AllowHeaders: [content-type]
+        AllowMethods: [POST]
+        MaxAge: 600
+  Invocation:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Worker
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/*/POST/api'
+  Integration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref Api
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt Worker.Arn
+      PayloadFormatVersion: '2.0'
+      TimeoutInMillis: 15000
+  Route:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: POST /api
+      Target: !Sub 'integrations/${Integration}'
+  Stage:
+    Type: AWS::ApiGatewayV2::Stage
+    DependsOn: Route
+    Properties:
+      ApiId: !Ref Api
+      StageName: '$default'
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 5
+        ThrottlingBurstLimit: 10
+Outputs:
+  Web:
+    Value: !Sub 'https://main.${Site.DefaultDomain}'
+  AppId:
+    Value: !GetAtt Site.AppId
+  Endpoint:
+    Value: !Sub '${Api.ApiEndpoint}/api'
+  FunctionName:
+    Value: !Ref Worker
+  TableName:
+    Value: !Ref Drives

@@ -2,6 +2,18 @@
 
 Two volunteers can see the same twelve blankets in a group chat and both promise them. WarmRelay lets one reserve them and tells the other when the count has changed. The coordinator sees reservations separately from reported deliveries.
 
+## AWS deployment
+
+[Deploy on AWS in Mumbai](cloud/README.md) with the Windows launcher or npm. Run the local version separately for offline development.
+
+~~~mermaid
+flowchart LR
+  A[Amplify Hosting] --> B[Browser]
+  B --> G[API Gateway HTTP API]
+  G --> L[Lambda with Cedar]
+  L --> D[(DynamoDB conditional writes)]
+~~~
+
 ## Local setup
 
 Use Node 24 or 26 and npm from the repository root.
@@ -27,7 +39,7 @@ In the sample, reserve eight blankets for River shelter. Choose Edit need and se
 
 The oldest reservations retain priority. Version checks reject stale edits. The server blocks delivery to an invalidated destination immediately. Visible pages with reserved pickups check for changes every ten seconds and prompt for refresh. Refresh manually for other changes.
 
-## Architecture
+## Local architecture
 
 ~~~mermaid
 flowchart LR
@@ -44,7 +56,7 @@ POST /api accepts JSON. create returns a coordinator key. For view, post, claim,
 
 [AWS open-source Cedar](https://github.com/cedar-policy/cedar) runs locally via @cedar-policy/cedar-wasm 4.16.0 (Apache-2.0). No cloud calls, region, IAM grants or AWS charges. Run npm test to see Cedar decisions including denied inventory edits and unauthorized delivery. Tests cover racing requests, invalid counts, release and double confirmation. Original HTML, CSS, JavaScript and SVG built with OpenAI Codex. Demo uses Edge, Playwright, Windows speech synthesis and FFmpeg.
 
-## Deployment
+## Alternative local Docker setup
 
 On one persistent Docker host run
 

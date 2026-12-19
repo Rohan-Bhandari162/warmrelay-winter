@@ -2,7 +2,7 @@
 
 ## Short write-up
 
-On a cold evening a student volunteer needs to know whether the blankets at the campus gate are still available. A message saying “I can take them” can arrive too late. WarmRelay gives the coordinator a private drive and volunteers a shared pickup link. A claim reserves both the donated quantity and the shelter’s outstanding request in one SQLite transaction. A stale second claim fails. The volunteer can release the reservation or confirm delivery. AWS open-source Cedar runs on the Node server and enforces who may post inventory, release a pickup or report delivery. The demo uses fictional data. AI coding tool used — OpenAI Codex for design, implementation, testing and submission materials.
+On a cold evening a student volunteer needs to know whether the blankets at the campus gate are still available. A message saying “I can take them” can arrive too late. WarmRelay gives the coordinator a private drive and volunteers a shared pickup link for blankets and jackets. One claim reserves both the donated quantity and the shelter’s outstanding request. A stale second claim fails. If a shelter reduces its request, the volunteer can reroute the excess while it stays off the shelf. AWS open-source Cedar enforces who may post inventory, reroute a pickup or report delivery. The AWS build targets Amplify Hosting, a Lambda API and conditional writes to DynamoDB. The offline version uses SQLite. The demo uses fictional data. AI coding tool used — OpenAI Codex for design, implementation, testing and submission materials.
 
 ## Selection
 

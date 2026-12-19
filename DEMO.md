@@ -1,4 +1,5 @@
 # WarmRelay demo
+For an AWS recording after live verification, show the Amplify URL and main branch, the Lambda invocation metric and a changing DynamoDB revision. Keep account identifiers, invite keys and drive data out of frame. Use the AWS shots during 02:04–02:40. The original offline recording does not demonstrate cloud deployment.
 Updated retake for the expanded workflow — use the sample drive. Show blankets and jackets, then reserve twelve blankets for River shelter. At 01:40 revise its need to eight in the coordinator tab. Refresh the volunteer tab and reroute four to Station night home. Confirm both deliveries before showing Cedar. The earlier MP4 covers the original blanket workflow only.
 
 Each row gives the screen capture time and spoken line.

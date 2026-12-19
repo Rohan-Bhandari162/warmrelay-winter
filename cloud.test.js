@@ -1,0 +1,64 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {once}=require('node:events')
+const dynalite=require('dynalite')
+const {DynamoDBClient,CreateTableCommand}=require('@aws-sdk/client-dynamodb')
+const {makeHandler}=require('./lambda')
+const origin='https://main.example.test'
+
+test('Lambda uses conditional writes across concurrent workers and preserves rerouted inventory',async t=>{
+  const server=dynalite({createTableMs:0})
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  const db=new DynamoDBClient({endpoint:'http://127.0.0.1:'+server.address().port,region:'ap-south-1',
+    credentials:{accessKeyId:'local',secretAccessKey:'local'}})
+  t.after(()=>{db.destroy();server.close()})
+  const table='relay-test'
+  await db.send(new CreateTableCommand({TableName:table,AttributeDefinitions:[{AttributeName:'invite',AttributeType:'S'}],
+    KeySchema:[{AttributeName:'invite',KeyType:'HASH'}],ProvisionedThroughput:{ReadCapacityUnits:5,WriteCapacityUnits:5}}))
+  const user=crypto.randomUUID(),other=crypto.randomUUID()
+  let key
+  const api=(action,fields={},handler=makeHandler(db,table,origin))=>handler({
+    requestContext:{http:{method:'POST'}},headers:{origin},rawPath:'/api',body:JSON.stringify({action,key,user,...fields})
+  })
+  const ok=async promise=>{
+    const result=await promise
+    assert.equal(result.statusCode,200,result.body)
+    return JSON.parse(result.body)
+  }
+  assert.equal((await api('create',{},makeHandler(db,table,'https://elsewhere.test'))).statusCode,403)
+  const admin=key=(await ok(api('create',{name:'Cloud test',sample:true}))).key
+  const drive=await ok(api('view'))
+  key=drive.invite
+  assert.equal((await api('view',{key:key+'.wrong'})).statusCode,404)
+  assert.equal((await api('post',{kind:'stock',qty:4,name:'No'})).statusCode,403)
+  // Force both reads to finish before either write, making the conflict deterministic.
+  let release,reads=0
+  const gate=new Promise(resolve=>{release=resolve})
+  const overlap={async send(cmd){
+    const result=await db.send(cmd)
+    if(cmd.constructor.name==='GetItemCommand'){
+      if(++reads===2)release()
+      await gate
+    }
+    return result
+  }}
+  const claim={alias:'Runner',stock:drive.stock[0].id,need:drive.need[0].id,qty:12}
+  const race=await Promise.all([user,other].map(id=>api('claim',{...claim,user:id},makeHandler(overlap,table,origin))))
+  assert.deepEqual(race.map(r=>r.statusCode).sort(),[200,409])
+  const owner=race[0].statusCode===200?user:other
+  const after=await ok(api('view'))
+  assert.equal(after.stock[0].qty,6)
+  assert.equal(after.runs.length,1)
+  assert.ok(!JSON.stringify(after).includes(admin))
+  assert.equal(after.runs[0].user,undefined)
+  const edited=await ok(api('revise',{key:admin,need:claim.need,version:after.need[0].version,qty:8}))
+  const id=edited.runs.find(r=>r.status==='Needs rerouting').id
+  assert.equal((await api('deliver',{id,user:owner})).statusCode,409)
+  const redirected=await ok(api('redirect',{id,user:owner,need:drive.need[1].id}))
+  for(const run of redirected.runs)await ok(api('deliver',{id:run.id,user:owner}))
+  const final=await ok(api('view'))
+  assert.equal(final.need[1].qty,6)
+  assert.equal(final.stock[0].qty,6)
+  assert.ok(final.runs.every(r=>r.status==='Delivered'))
+})
