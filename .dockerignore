@@ -1,0 +1,7 @@
+*
+!package*.json
+!server.js
+!rules.cedar
+!app.js
+!index.html
+!style.css
