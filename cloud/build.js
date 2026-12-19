@@ -28,7 +28,7 @@ function frontend(endpoint){
   if(js===code)throw Error('Missing frontend API setting')
   const html=fs.readFileSync('index.html','utf8').replace('<meta charset="utf-8">',
     `<meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src ${url.origin}; style-src 'self' 'unsafe-inline'; base-uri 'none'; object-src 'none'">`)
-  return archive('site',{'index.html':Buffer.from(html),'app.js':Buffer.from(code),'style.css':fs.readFileSync('style.css')})
+  return archive('site',{'index.html':Buffer.from(html),'app.js':Buffer.from(code),'locations.js':fs.readFileSync('locations.js'),'style.css':fs.readFileSync('style.css')})
 }
 if(require.main===module){
   const dir=path.resolve(out,'check')

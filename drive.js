@@ -1,6 +1,7 @@
 const fs = require('node:fs')
 const {randomUUID:uid} = require('node:crypto')
 const cedar = require('@cedar-policy/cedar-wasm/nodejs')
+const Locations=require('./locations')
 const staticPolicies = fs.readFileSync('rules.cedar','utf8')
 function check(ok,message,status=400){
   if(!ok) throw Object.assign(new Error(message),{status})
@@ -13,15 +14,17 @@ function post(d,b){
   const item=b.item??'Blankets', area=label(b.area??'Local')
   check(['Blankets','Jackets'].includes(item),'Choose blankets or jackets.')
   check(['stock','need'].includes(b.kind) && Number.isInteger(b.qty) && b.qty>0 && b.qty<=10000,'Enter 1–10,000 items.')
-  d[b.kind].push({id:uid(),item,area,name:label(b.name),qty:b.qty,urgent:b.kind==='need' && b.urgent===true})
+  const pin=Locations.parse(b.pin)
+  check(pin!==false,'Enter latitude and longitude separated by a comma, or leave the meeting point blank.')
+  d[b.kind].push({id:uid(),item,area,pin,name:label(b.name),qty:b.qty,urgent:b.kind==='need' && b.urgent===true})
 }
 function validate(b){
   check(typeof b?.user==='string' && /^[a-f0-9-]{36}$/.test(b.user),'Invalid browser ID.')
-  check(['create','view','claim','post','revise','redirect','deliver','release','rescue'].includes(b.action),'Unknown action.')
+  check(['create','view','claim','post','revise','redirect','deliver','release','rescue','issue','receive','resolve','locate'].includes(b.action),'Unknown action.')
   if(b.action!=='create')check(typeof b.key==='string' && b.key.length<=80,'Missing invite.')
 }
 function createDrive(b){
-    const d={name:label(b.name),sample:b.sample===true,stock:[],need:[],runs:[]}
+    const d={name:label(b.name),sample:b.sample===true,volunteer:uid(),stock:[],need:[],runs:[]}
     if(d.sample){
       post(d,{kind:'stock',name:'Campus gate',qty:18})
       post(d,{kind:'need',name:'River shelter',qty:12,urgent:true})
@@ -30,16 +33,18 @@ function createDrive(b){
       post(d,{kind:'stock',name:'Campus gate',area:'North Delhi',item:'Jackets',qty:8})
       post(d,{kind:'need',name:'Station night home',area:'North Delhi',item:'Jackets',qty:6})
       post(d,{kind:'need',name:'Community hall',area:'Central Delhi',item:'Blankets',urgent:true,qty:3})
+      for(const x of d.stock)x.pin=Locations.parse('28.684,77.207')
+      d.need[0].pin=Locations.parse('28.690,77.216')
+      d.need[1].pin=d.need[2].pin=Locations.parse('28.668,77.229')
+      d.need[3].pin=Locations.parse('28.649,77.214')
     }
     return d
 }
-// Prioritize urgent requests, then the pickup neighbourhood, then larger needs.
-// A stop is an allocation, not a distance or travel-time estimate.
+// Prioritize urgent needs before distance from the pickup point.
 function rescuePlan(d,run){
   const source=d.stock.find(x=>x.id===run.stock)
-  const local=n=>n.area.toLowerCase()===source.area.toLowerCase()
   const choices=d.need.filter(n=>n.item===source.item && n.qty>0)
-    .sort((a,b)=>Number(b.urgent)-Number(a.urgent)||Number(local(b))-Number(local(a))||b.qty-a.qty)
+    .sort((a,b)=>Number(b.urgent)-Number(a.urgent)||Locations.compare(source,a,b)||b.qty-a.qty)
   let left=run.qty
   const plan=[]
   for(const n of choices){
@@ -53,18 +58,67 @@ function rescuePlan(d,run){
 function updateDrive(b,row){
   check(row,'Drive unavailable. Check the invite link.',404)
   const d=JSON.parse(row.data), admin=row.admin===b.key
+  // The partition ID alone is never a volunteer capability on receipt-enabled drives.
+  const volunteerKey=()=>d.volunteer?row.invite+'.v'+d.volunteer:row.invite
+  const receiptKey=r=>row.invite+'.s'+r.token
+  const now=Date.now()
+  const ticket=d.runs.find(r=>r.token && r.expires>now && receiptKey(r)===b.key)
+  check(admin||b.key===volunteerKey()||ticket,'Link unavailable, expired or already used. Ask the coordinator for help.',404)
   for(const x of [...d.stock,...d.need]){
     x.item??='Blankets'
     x.area??='Local'
     x.version??=0
   }
-  const run=d.runs.find(r=>r.id===b.id)
+  const run=ticket||d.runs.find(r=>r.id===b.id)
   const result=cedar.isAuthorized({principal:{type:'User',id:b.user},action:{type:'Action',id:String(b.action)},
-    resource:{type:'Drive',id:row.invite},entities:[],context:{admin,owner:run?.user===b.user},policies:{staticPolicies}})
+    resource:{type:'Drive',id:row.invite},entities:[],context:{admin,receiver:!!ticket,owner:run?.user===b.user},policies:{staticPolicies}})
   const allowed=result.response?.decision==='allow'
   if(b.action!=='view') console.log('Cedar',String(b.action).slice(0,15),allowed?'ALLOW':'DENY')
-  check(allowed,'This action needs the original volunteer or coordinator link.',403)
+  check(allowed,'This link or browser cannot perform that action. Use the intended recipient’s device.',403)
+  if(ticket){
+    const n=d.need.find(x=>x.id===ticket.need)
+    const receipt={drive:d.name,sample:d.sample,shelter:n.name,area:n.area,item:n.item,expected:ticket.qty,
+      ref:ticket.id.slice(0,8),expires:ticket.expires,own:ticket.user===b.user}
+    if(b.action==='receive'){
+      check(ticket.status==='Awaiting receipt' && Number.isInteger(b.qty) && b.qty>=0 && b.qty<=ticket.qty,'Check the quantity received.')
+      ticket.received=b.qty
+      ticket.receivedAt=now
+      ticket.status=b.qty===ticket.qty?'Confirmed':'Shortfall'
+      delete ticket.token
+      delete ticket.expires
+      // Reopen unmet demand, but do not guess where the disputed items are.
+      n.qty+=ticket.qty-b.qty
+      n.version++
+      receipt.received=b.qty
+    }
+    return {data:JSON.stringify(d),output:{receipt}}
+  }
+  if(b.action==='issue'){
+    check(run && ['Awaiting receipt','Delivered'].includes(run.status),'This handoff is already closed.',409)
+    if(!d.volunteer){
+      check(b.upgrade===true,'Enable private receipt links first. Old volunteer links will be retired.',409)
+      d.volunteer=uid()
+    }
+    run.status='Awaiting receipt'
+    run.token=uid()
+    run.expires=now+72*3600000
+  }
+  if(b.action==='resolve'){
+    check(run?.status==='Shortfall','This discrepancy is already closed.',409)
+    check(b.outcome==='returned'||b.outcome==='lost','Select the physical outcome.')
+    if(b.outcome==='returned')d.stock.find(x=>x.id===run.stock).qty+=run.qty-run.received
+    run.status=b.outcome==='returned'?'Returned balance':'Lost balance'
+    run.resolvedAt=now
+  }
   if(b.action==='post') post(d,b)
+  if(b.action==='locate'){
+    const x=[...d.stock,...d.need].find(x=>x.id===b.id)
+    const pin=Locations.parse(b.pin)
+    check(x && pin!==false,'Enter a valid latitude, longitude pair or clear the field.')
+    check(x.version===b.version,'Location or request changed. Refresh first.',409)
+    x.pin=pin
+    x.version++
+  }
   if(b.action==='revise'){
     const n=d.need.find(x=>x.id===b.need)
     check(n && Number.isInteger(b.qty) && b.qty>=0 && b.qty<=10000,'Enter 0–10,000 items still needed.')
@@ -112,6 +166,7 @@ function updateDrive(b,row){
     check(s && n && Number.isInteger(b.qty) && b.qty>0,'Choose a pickup, shelter and whole quantity.')
     check(s.item===n.item,'Choose the same item for pickup and delivery.')
     check(b.requestVersion==null || b.requestVersion===n.version,'Request changed. Refresh before reserving.',409)
+    check(b.stockVersion==null || b.stockVersion===s.version,'Pickup point changed. Refresh before reserving.',409)
     n.version++
     check(s.qty>=b.qty && n.qty>=b.qty,'Another pickup changed availability. Refresh and try again.',409)
     s.qty-=b.qty
@@ -126,12 +181,17 @@ function updateDrive(b,row){
       d.stock.find(x=>x.id===run.stock).qty+=run.qty
       if(run.status==='Reserved')n.qty+=run.qty
       run.status='Released'
-    }else run.status='Delivered'
+    }else{
+      run.status='Awaiting receipt'
+      run.reportedAt=now
+    }
   }
-  const runs=d.runs.map(({user,...r})=>({
+  const runs=d.runs.map(({user,token,expires,...r})=>({
     ...r,mine:user===b.user,
+    ...(admin && token && expires>now?{receiptKey:receiptKey({token}),expires}:{}),
     ...(user===b.user && r.status==='Needs rerouting'?{plan:rescuePlan(d,r)}:{})
   }))
-  return {data:JSON.stringify(d),output:{...d,admin,invite:row.invite,runs,decision:'Cedar allowed '+b.action}}
+  const {volunteer,...board}=d
+  return {data:JSON.stringify(d),output:{...board,admin,legacy:!volunteer,invite:volunteerKey(),runs,decision:'Cedar allowed '+b.action}}
 }
 module.exports={check,validate,createDrive,updateDrive}

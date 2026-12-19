@@ -21,7 +21,8 @@ async function verify({Web,Endpoint}){
     try{
       const html=await fetch(Web,{signal:AbortSignal.timeout(7000)})
       const js=await fetch(Web+'/app.js',{signal:AbortSignal.timeout(7000)})
-      if((await html.text()).includes('WarmRelay')&&(await js.text()).includes(Endpoint))break
+      const source=await js.text()
+      if((await html.text()).includes('locations.js')&&source.includes(Endpoint)&&source.includes('receiptView'))break
     }catch{}
     if(i===23)throw Error('Amplify content not visible yet. Retry with --verify.')
     await pause(5000)
@@ -37,14 +38,20 @@ async function verify({Web,Endpoint}){
     return response.json()
   }
   key=(await api('create',{sample:true,name:'Deployment check · sample'})).key
+  const admin=key
   const d=await api('view')
   key=d.invite
   const claim={alias:'Test',qty:12,stock:d.stock[0].id,need:d.need[0].id}
   const booked=await api('claim',claim)
   await api('claim',{...claim,user:randomUUID()},409)
-  await api('deliver',{id:booked.runs[0].id})
+  const id=booked.runs[0].id
+  await api('deliver',{id})
+  const ticket=(await api('issue',{id,key:admin})).runs[0].receiptKey
+  await api('receive',{key:ticket,user:randomUUID(),qty:12})
+  await pause(1000)
+  await api('view',{key:ticket},404)
   const final=await api('view')
-  if(final.stock[0].qty!==6||final.runs[0].status!=='Delivered')throw Error('Persistence check failed')
+  if(final.stock[0].qty!==6||final.runs[0].received!==12||final.runs[0].status!=='Confirmed')throw Error('Persistence check failed')
   console.log('Verified Amplify, Lambda and DynamoDB:',Web)
 }
 async function main(){

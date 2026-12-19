@@ -1,63 +1,71 @@
 1
-00:00:00,000 --> 00:00:09,560
+00:00:00,000 --> 00:00:08,760
 In Delhi, two volunteers see the same request for twelve blankets. What happens if both promise to bring them?
 
 2
-00:00:09,600 --> 00:00:18,760
+00:00:08,800 --> 00:00:17,360
 WarmRelay helps a campus group coordinate winter donations. This is a fictional drive running on the live site.
 
 3
-00:00:18,800 --> 00:00:29,360
+00:00:17,400 --> 00:00:27,160
 The coordinator shares a volunteer link. The campus gate has eighteen blankets and eight jackets. Each has its own count.
 
 4
-00:00:29,400 --> 00:00:37,760
-Asha chooses twelve blankets for River Shelter. Requests in the pickup neighbourhood appear first.
+00:00:27,200 --> 00:00:35,360
+Asha sees straight line distances from the pickup point. She reserves twelve blankets for the nearest shelter.
 
 5
-00:00:37,800 --> 00:00:47,760
+00:00:35,400 --> 00:00:44,560
 Watch the blanket count. Six are available. Twelve are assigned. Nothing has been delivered yet.
 
 6
-00:00:47,800 --> 00:00:57,360
+00:00:44,600 --> 00:00:53,560
 Dev still has an old page open. He tries to reserve those same twelve. The server rejects his claim.
 
 7
-00:00:57,400 --> 00:01:06,560
-After refreshing, Dev sees Asha already has the pickup. Only her browser can confirm her delivery.
+00:00:53,600 --> 00:01:00,960
+Dev refreshes. Asha has the pickup. He cannot report a drop off for her.
 
 8
-00:01:06,600 --> 00:01:17,160
+00:01:01,000 --> 00:01:10,760
 On the way, Asha gets a call. River Shelter now needs only four blankets. The coordinator updates the total.
 
 9
-00:01:17,200 --> 00:01:27,360
+00:01:10,800 --> 00:01:20,160
 Eight blankets need another destination. They stay with Asha. Counting them as campus stock would promise them twice.
 
 10
-00:01:27,400 --> 00:01:36,360
+00:01:20,200 --> 00:01:28,560
 WarmRelay suggests three for the urgent community hall and five for the station. Asha reviews both stops.
 
 11
-00:01:36,400 --> 00:01:46,560
+00:01:28,600 --> 00:01:37,960
 One acceptance saves both changes together. If either request changes first, the whole proposal must be reviewed again.
 
 12
-00:01:46,600 --> 00:01:57,760
-At each stop, Asha marks a separate handoff. These are reports from the volunteer. A shelter signature is not required.
+00:01:38,000 --> 00:01:47,160
+Asha reports three drop offs. All twelve blankets are awaiting receipts. None count as confirmed yet.
 
 13
-00:01:57,800 --> 00:02:07,560
-The coordinator reloads. Twelve blankets delivered, six still available, and all eight jackets untouched.
+00:01:47,200 --> 00:01:56,360
+The coordinator sends a private, single use link directly to each shelter. The volunteer cannot sign her own receipt.
 
 14
-00:02:07,600 --> 00:02:19,360
-Amplify hosts the site. API Gateway calls Lambda, where Cedar checks permissions. The receipt shows drive revision seven.
+00:01:56,400 --> 00:02:06,560
+The station counts four blankets instead of five. Its request reopens for one. The other shelters confirm their full deliveries.
 
 15
-00:02:19,400 --> 00:02:32,760
-These are selected AWS command line results. DynamoDB confirms revision seven. A conditional write prevents competing updates from overwriting each other.
+00:02:06,600 --> 00:02:15,560
+The missing blanket stays disputed until the coordinator checks that it came back. Only then does available stock increase.
 
 16
-00:02:32,800 --> 00:02:42,360
-One request changed on the road. All twelve blankets are accounted for. That is the promise of WarmRelay.
+00:02:15,600 --> 00:02:26,360
+Amplify hosts the site. API Gateway calls Lambda, where Cedar checks permissions. The drive has reached revision fourteen.
+
+17
+00:02:26,400 --> 00:02:35,360
+These selected AWS results show the live deployment. A consistent DynamoDB read confirms the same revision.
+
+18
+00:02:35,400 --> 00:02:45,360
+Eleven blankets confirmed by shelters. Seven at the gate. All eighteen accounted for. That is WarmRelay.

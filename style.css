@@ -17,3 +17,11 @@ footer p{max-width:none}footer code{font-size:14px}
 [aria-busy=true] button{cursor:wait;opacity:.65}
 :focus-visible{outline:3px solid #b53c1d;outline-offset:3px}
 @media(max-width:950px){.balances{grid-template-columns:1fr;gap:20px;padding:18px}.ledger{font-size:14px}.ledger b{font-size:22px}.stops button,.rescue button{width:100%}}
+.receipt{max-width:600px;margin:5vh auto;background:#f2ebd9;padding:clamp(18px,4vw,48px);border-top:6px solid #22554b}
+.receipt .received,#match{font-size:16px;background:#e3efde;border-left:4px solid #367969;padding:12px}
+.receipt form{margin-bottom:24px}.point{width:100%;font-size:14px}.point a{font:600 14px "Segoe UI",sans-serif;text-decoration:underline;text-underline-offset:4px}
+.point summary{padding:5px 0}.point:empty{display:none}
+.bar i:nth-child(5){background:#f6f2df}.bar i:nth-child(6),.bar i:nth-child(7){background:#f36861}
+.handoff{border-left:5px solid #286658;background:#e8efdf;margin-top:18px}
+.handoff .line>div:last-child{display:grid}.handoff small{letter-spacing:0}
+.new{border-top:1px solid #cbd0c4;margin-top:12px}

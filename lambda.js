@@ -23,7 +23,7 @@ function makeHandler(client,TableName,origin){
     const invite=b.key.split('.')[0]
     check(/^[a-f0-9-]{36}$/.test(invite),'Check your drive link.',404)
     const {Item}=await client.send(new GetItemCommand({TableName,Key:{invite:{S:invite}},ConsistentRead:true}))
-    check(Item && (b.key===invite || b.key===Item.admin.S),'Drive unavailable. Check the invite link.',404)
+    check(Item,'Drive unavailable. Check the invite link.',404)
     const {data,output}=updateDrive(b,{invite,admin:Item.admin.S,data:Item.snapshot.S})
     const revision=Number(Item.revision.N)
     if(b.action!=='view'){

@@ -31,15 +31,26 @@ Open http://127.0.0.1:3000. No credentials required. Optional settings are in .e
 1. Explore a sample drive or start an empty drive and add a collection point and request. Bookmark the coordinator URL privately.
 2. Copy the volunteer link into two separate browser profiles on the same computer. Localhost links work only on that machine.
 3. Reserve all twelve requested blankets for River shelter in the sample. Try the same request from the stale second browser. Expect a conflict and refresh.
-4. Release to restore both counts or confirm delivery. Refresh the coordinator page. Delivery is self-reported. To reproduce the video, keep the first reservation open for the change below.
+4. Release to restore both counts or report the drop-off for shelter confirmation. To reproduce the video, keep the first reservation open for the change below.
 
 ## Changing shelter needs
 
-Post blankets and jackets separately with a neighbourhood. The destination selector shows matching items and puts same-neighbourhood requests first using case-insensitive text matching. This is a locality filter, not GPS distance. Older entries default to Local and Blankets.
+Post blankets and jackets separately. Enter optional public meeting coordinates as latitude, longitude or use the current location button at a public point. Review before saving. Saved pins are rounded to four decimal places and visible to drive participants. Never use home addresses or confidential shelter locations. The browser can decline permission. Manual entry and neighbourhood matching work without geolocation.
 
-In the sample, reserve twelve blankets for River shelter. Refresh the coordinator board, choose Edit need and set the remaining total to four, including assigned items but excluding completed deliveries. Eight items now need rerouting. In the volunteer browser accept three for Community hall and five for Station night home. Confirm each of the three deliveries. The blanket row should finish at six available and twelve delivered. The jacket row stays at eight available.
+The selector ranks matching requests by great-circle distance from pickup using the haversine formula in locations.js. Unmeasured requests follow, with the same neighbourhood first. The displayed kilometres estimate straight-line separation, not driving distance or travel time. Map links open the chosen point in Google Maps.
 
-The oldest reservations retain priority. The split considers matching items, then prioritizes urgency, pickup neighbourhood and larger needs. It proposes up to four stops. The server recomputes the proposal and compares destination versions before saving the whole split. Excess stays with the volunteer. Single-destination selection and physical return are also available. Never confirm a return until stock is back.
+In the sample, reserve twelve blankets for River shelter. Refresh the coordinator board, choose Edit need and set the remaining total to four, including assigned items but excluding reported drop-offs. Eight items now need rerouting. In the volunteer browser accept three for Community hall and five for Station night home. Report all three drop-offs.
+
+The oldest reservations retain priority. The split considers matching items, then prioritizes urgency, pickup distance and larger needs. It proposes up to four stops. The server recomputes the proposal and compares destination versions before saving the whole split. Excess stays with the volunteer. Single-destination selection and physical return are also available. Never confirm a return until stock is back.
+
+## Confirm a handoff
+
+1. Refresh the coordinator page. Create a separate shelter link for each report. Copy it directly to the intended shelter over a trusted channel. The app does not send messages.
+2. Open each link in a separate shelter browser profile. Enter the actual count and confirm it. The reporting browser cannot sign for its own handoff. Only the first valid submission succeeds. Links expire after 72 hours and a replacement invalidates its predecessor.
+3. Try receiving four of five at Station night home and the full count at both other stops. Refresh the coordinator board. The missing blanket reopens demand and remains disputed. Only after physically checking its return should the coordinator choose Back at pickup point. A recorded loss never creates stock. The demo ends with eleven confirmed, seven available and eight jackets untouched.
+4. Older reports remain unconfirmed. Enabling receipts on a legacy drive requires explicit approval to retire the original volunteer URL. Reshare the new volunteer link with the group. Existing browser ownership remains usable with that link.
+
+Receipt links authorize only the named handoff. They do not verify the holder's legal identity. Do not forward them to volunteers. Anyone who obtains a valid receipt link in a different browser could submit it.
 
 Visible pages with assigned pickups check for changes every ten seconds. Changes to your stops update automatically, or prompt for refresh while a form has focus or details are open. Refresh other views manually. The server rejects an invalidated delivery even before polling catches it.
 
@@ -71,7 +82,7 @@ On one persistent Docker host run
 
 Point an HTTPS reverse proxy at 127.0.0.1:3000. Use one replica and a writable persistent volume. Repeat the race over HTTPS and restart the container to verify storage. Container recipe untested. Hosting may cost money.
 
-Designed for small trusted groups. URLs act as bearer credentials. Anyone with an invite can reserve stock. Use aliases, never beneficiary details. Clearing browser storage loses pickup ownership. A coordinator can release stranded pickups. No link rotation, identity verification or automated expiry. Restrict access and rate-limit creation at the proxy before internet exposure. Back up the database while stopped.
+Designed for small trusted groups. URLs act as bearer credentials. Anyone with a volunteer invite can reserve stock. Use aliases, never beneficiary details. Clearing browser storage loses pickup ownership. A coordinator can release stranded pickups. Coordinator and volunteer links have no automatic expiry. Restrict access and rate-limit creation at the proxy before internet exposure. Back up the database while stopped.
 
 [Submission and checklist](SUBMISSION.md) · [Narration and storyboard](DEMO.md)
 

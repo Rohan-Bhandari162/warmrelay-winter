@@ -63,7 +63,19 @@ test('Lambda uses conditional writes across concurrent workers and preserves rer
   const final=await ok(api('view'))
   assert.equal(final.need[1].qty,6)
   assert.equal(final.stock[0].qty,6)
-  assert.ok(final.runs.every(r=>r.status==='Delivered'))
+  assert.ok(final.runs.every(r=>r.status==='Awaiting receipt'))
+  const drop=final.runs[0]
+  const issued=await ok(api('issue',{id:drop.id,key:admin}))
+  const receipt=issued.runs[0].receiptKey
+  assert.equal((await api('view',{key:receipt.split('.')[0]})).statusCode,404)
+  assert.equal((await api('view',{key:receipt})).statusCode,200)
+  const recipient=crypto.randomUUID()
+  const sign={key:receipt,user:recipient,qty:drop.qty}
+  assert.equal((await api('receive',{...sign,user:owner})).statusCode,403)
+  const signatures=await Promise.all([api('receive',sign),api('receive',sign)])
+  assert.equal(signatures.filter(r=>r.statusCode===200).length,1)
+  assert.ok(signatures.some(r=>[404,409].includes(r.statusCode)))
+  assert.equal((await ok(api('view'))).runs[0].received,drop.qty)
   const coat={alias:'Test',stock:drive.stock[1].id,need:drive.need[2].id,qty:6}
   const pick=await ok(api('claim',coat))
   const revised=await ok(api('revise',{key:admin,need:coat.need,version:pick.need[2].version,qty:0}))
@@ -80,7 +92,7 @@ test('Lambda uses conditional writes across concurrent workers and preserves rer
   assert.equal(split.need.at(-1).qty,0)
   assert.equal(split.need.at(-2).qty,0)
   assert.equal((await api('rescue',payload)).statusCode,403)
-  const full={...drive,stock:[{...drive.stock[0],name:'X'.repeat(301000)}]}
+  const full={...drive,volunteer:key.split('.v')[1],stock:[{...drive.stock[0],name:'X'.repeat(301000)}]}
   const bounded=makeHandler({async send(cmd){
     assert.equal(cmd.constructor.name,'GetItemCommand')
     return {Item:{admin:{S:admin},snapshot:{S:JSON.stringify(full)},revision:{N:'2'}}}

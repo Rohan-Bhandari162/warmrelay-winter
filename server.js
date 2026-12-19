@@ -14,7 +14,7 @@ function processDrive(b){
     return {key}
   }
   check(typeof b.key==='string','Missing invite.')
-  const row=db.prepare('SELECT * FROM drives WHERE invite=? OR admin=?').get(b.key,b.key)
+  const row=db.prepare('SELECT * FROM drives WHERE invite=? OR admin=?').get(b.key.split('.')[0],b.key)
   const {data,output}=updateDrive(b,row)
   if(b.action!=='view') db.prepare('UPDATE drives SET data=? WHERE invite=?').run(data,row.invite)
   return output
@@ -23,8 +23,8 @@ const server=http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
   res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
   try{
-    if(req.method==='GET' && ['/','/app.js','/style.css'].includes(req.url)){
-      res.setHeader('Content-Type',({'/':'text/html','/app.js':'text/javascript','/style.css':'text/css'})[req.url]+'; charset=utf-8')
+    if(req.method==='GET' && ['/','/app.js','/locations.js','/style.css'].includes(req.url)){
+      res.setHeader('Content-Type',({'/':'text/html','/app.js':'text/javascript','/locations.js':'text/javascript','/style.css':'text/css'})[req.url]+'; charset=utf-8')
       return res.end(fs.readFileSync(req.url==='/'?'index.html':req.url.slice(1)))
     }
     check(req.method==='POST' && req.url==='/api','Unknown route',404)

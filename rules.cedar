@@ -1,3 +1,8 @@
+permit(principal, action == Action::"locate", resource) when { context.admin };
+permit(principal, action == Action::"issue", resource) when { context.admin };
+permit(principal, action == Action::"resolve", resource) when { context.admin };
+permit(principal, action == Action::"receive", resource) when { context.receiver && !context.owner };
+forbid(principal, action, resource) when { context.receiver && !(action in [Action::"view",Action::"receive"]) };
 permit(principal, action == Action::"rescue", resource) when { context.owner };
 permit(principal, action == Action::"revise", resource) when { context.admin };
 permit(principal, action == Action::"redirect", resource) when { context.owner };
