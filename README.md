@@ -1,5 +1,7 @@
 # WarmRelay
 
+**[Open WarmRelay on AWS](https://main.d320cdfa4o1wpc.amplifyapp.com)** · Choose **Explore a sample drive** to try a private copy with fictional data. Keep private drive links out of public posts.
+
 Two volunteers can see the same twelve blankets in a group chat and both promise them. WarmRelay lets one reserve them and tells the other when the count has changed. The coordinator sees reservations separately from reported deliveries.
 
 ## AWS deployment

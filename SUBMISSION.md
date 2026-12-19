@@ -2,7 +2,11 @@
 
 ## Short write-up
 
-On a cold evening a student volunteer needs to know whether the blankets at the campus gate are still available. A message saying “I can take them” can arrive too late. WarmRelay gives the coordinator a private drive and volunteers a shared pickup link for blankets and jackets. One claim reserves both the donated quantity and the shelter’s outstanding request. A stale second claim fails. If a shelter reduces its request, the volunteer can reroute the excess while it stays off the shelf. AWS open-source Cedar enforces who may post inventory, reroute a pickup or report delivery. The AWS build targets Amplify Hosting, a Lambda API and conditional writes to DynamoDB. The offline version uses SQLite. The demo uses fictional data. AI coding tool used — OpenAI Codex for design, implementation, testing and submission materials.
+[Try the deployed app](https://main.d320cdfa4o1wpc.amplifyapp.com) · [Source code](https://github.com/Rohan-Bhandari162/warmrelay-winter)
+
+On a cold evening a student volunteer needs to know whether the blankets at the campus gate are still available. A message saying “I can take them” can arrive too late. WarmRelay gives the coordinator a private drive and volunteers a shared pickup link for blankets and jackets. A claim reserves both the donated quantity and the shelter’s outstanding request. If a shelter reduces its request, the volunteer can reroute excess items while they stay off the shelf.
+
+AWS Amplify Hosting serves the site. API Gateway sends requests to AWS Lambda, where Cedar checks who can change each pickup. A conditional write to Amazon DynamoDB reserves stock and updates the shelter request together. If two volunteers claim the same bundle, only the first write succeeds. The application runs in Mumbai. The sample drive uses fictional data. AI coding tool used — OpenAI Codex for design, implementation, testing and submission materials.
 
 ## Selection
 
