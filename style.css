@@ -13,7 +13,11 @@
 .rescue summary,summary{padding:10px 0;font-weight:600}
 .stops .line{margin-bottom:0;padding-bottom:0}
 footer{margin:28px 0;padding:18px 0;border-top:1px solid #b3c6b7;overflow-wrap:anywhere}
-footer p{max-width:none}footer code{font-size:14px}
+footer .activity{max-width:76ch;color:#415f55;font-size:15px}
+footer .activity>summary{font-size:17px;color:#18483f}
+footer .activity p{max-width:none;margin:4px 0 12px;color:#193e39;font-size:17px}
+footer .reference{margin-top:12px;border-top:1px solid #cbd0c4}
+footer code{display:inline-block;max-width:100%;font-size:14px;background:#efeee2;border-radius:6px;padding:6px 10px;margin-top:6px}
 [aria-busy=true] button{cursor:wait;opacity:.65}
 :focus-visible{outline:3px solid #b53c1d;outline-offset:3px}
 @media(max-width:950px){.balances{grid-template-columns:1fr;gap:20px;padding:18px}.ledger{font-size:14px}.ledger b{font-size:22px}.stops button,.rescue button{width:100%}}

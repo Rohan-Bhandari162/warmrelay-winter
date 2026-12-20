@@ -68,6 +68,23 @@ function setupLog(entries,log){
   filter.onchange=find.oninput=paint
   paint()
 }
+function driveActivity(d,action){
+  if(!Number.isInteger(d.revision))return '<footer>'+t('This drive is stored on the local server.','यह अभियान स्थानीय सर्वर पर सहेजा गया है।')+'</footer>'
+  const reading=action==='view'
+  const title=reading?t('Drive loaded from AWS','अभियान AWS से लोड हुआ'):t('Changes saved to AWS','बदलाव AWS पर सहेजे गए')
+  const version=d.revision===1
+    ?t('This is the original version of the drive.','यह अभियान का पहला संस्करण है।')
+    :t('This drive has been updated '+(d.revision===2?'once':(d.revision-1)+' times')+' since it was created.','अभियान शुरू होने के बाद '+(d.revision-1)+' बार बदलाव सहेजे गए हैं।')
+  const detail=reading
+    ?t('Viewing the drive leaves stock and shelter requests unchanged.','अभियान देखने से उपलब्ध सामान या आश्रयों की माँग नहीं बदलती।')
+    :t('Other participants can refresh the drive to see the update.','बाकी लोग अभियान रीफ़्रेश करके बदलाव देख सकते हैं।')
+  const reference=d.requestId?'<details class="reference"><summary>'+t('Troubleshooting reference','समस्या की जाँच के लिए संदर्भ')+'</summary><div>'+
+    t('If you report a problem, include this ID so the team can identify the request.','समस्या की सूचना देते समय यह आईडी दें ताकि टीम आपके अनुरोध की पहचान कर सके।')+
+    '</div><code>'+esc(d.requestId)+'</code></details>':''
+  return '<footer><details class="activity"><summary>'+title+' · '+t('Version ','संस्करण ')+d.revision+'</summary>'+
+    '<p>'+version+' '+detail+'</p><div>'+t('AWS Amplify hosts this page. API Gateway passes your request to Lambda, where Cedar checks your permissions. DynamoDB stores the drive and its version number.','AWS Amplify इस पेज को होस्ट करता है। API Gateway आपका अनुरोध Lambda तक भेजता है, जहाँ Cedar आपकी अनुमतियाँ जाँचता है। DynamoDB अभियान और उसके संस्करण की संख्या सहेजता है।')+
+    '</div>'+reference+'</details></footer>'
+}
 function errorText(message,code){
   if(!hindi)return message||'Please refresh and try again.'
   if(code===404)return 'लिंक अमान्य है, पहले इस्तेमाल हो चुका है या इसकी अवधि समाप्त हो गई है। समन्वयक से नया लिंक माँगें।'

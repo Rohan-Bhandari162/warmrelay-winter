@@ -32,7 +32,7 @@ async function send(action,data={}){
       return
     }
     if(d.key){location.hash=d.key;return}
-    render(d)
+    render(d,action)
     const nextStep={claim:'.stops',rescue:'.stops',redirect:'.stops',deliver:'.handoff',rotate:'#copy',resolve:'.balances',revise:'.rescue',receive:'.receipt'}
     if(nextStep[action])page.querySelector(nextStep[action])?.scrollIntoView({block:'start'})
     notice.textContent=hindi?({
@@ -94,7 +94,7 @@ function receiptControls(r,admin){
   return r.receiptKey?'<div><button data-copy-receipt="'+r.id+'">'+t('Copy shelter link','आश्रय का लिंक कॉपी करें')+'</button> <button class="light" data-issue="'+r.id+'">'+t('Replace link','लिंक बदलें')+'</button></div><small>'+t('Send directly to the shelter · expires ','सीधे आश्रय को भेजें · अंतिम समय ')+when(r.expires)+'</small>':
     '<button data-issue="'+r.id+'">'+t('Create shelter link','आश्रय का लिंक बनाएँ')+'</button>'
 }
-function render(d){
+function render(d,action='view'){
   RouteMap.reset()
   const current=++generation
   clearInterval(window.watchDrive)
@@ -213,7 +213,7 @@ function render(d){
     '<section class="grid board">'+(d.admin?inventory+claimCard:claimCard+inventory)+'</section>'+
     '<section id="history"><h3>'+t('Pickup log','पिकअप सूची')+'</h3>'+
     (history.length?'<div class="filters"><label>'+t('Search by volunteer, place or item','नाम, स्थान या सामान खोजें')+'<input id="find" type="search"></label><label>'+t('Show','देखें')+'<select id="filter"><option value="">'+t('All log entries','सभी प्रविष्टियाँ')+'</option><option value="active">'+t('In progress','जारी')+'</option><option value="closed">'+t('Closed','पूर्ण')+'</option><option value="mine">'+t('My entries','मेरी प्रविष्टियाँ')+'</option></select></label><output id="found" aria-live="polite"></output></div><div id="entries"></div>':d.runs.length?t('Your current pickups and open handoffs are shown above.','आपके पिकअप और बाकी डिलीवरी ऊपर हैं।'):t('No pickups yet.','अभी कोई पिकअप नहीं है।'))+'</section>'+
-    '<footer><small>'+esc(d.decision)+'</small>'+(Number.isInteger(d.revision)?'<details><summary>AWS '+t('receipt · revision ','रसीद · संस्करण ')+d.revision+'</summary><p>Amplify Hosting → API Gateway → Lambda → DynamoDB</p><div>Drive revision '+d.revision+' · '+esc(d.decision)+'</div><code>API request '+esc(d.requestId||'unavailable')+'</code></details>':'<small>Local SQLite</small>')+'</footer>'
+    driveActivity(d,action)
   if(history.length)setupLog(history.map(r=>({r,keywords:[r.alias,stock(r).name,stock(r).area,shelter(r.need).name,shelter(r.need).area,itemName(stock(r).item),statusText(r.status)].join(' ')})),log)
   for(const btn of page.querySelectorAll('[data-jump]'))btn.onclick=()=>{
     const el=document.getElementById(btn.dataset.jump)
