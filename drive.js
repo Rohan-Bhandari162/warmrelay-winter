@@ -20,11 +20,11 @@ function post(d,b){
 }
 function validate(b){
   check(typeof b?.user==='string' && /^[a-f0-9-]{36}$/.test(b.user),'Invalid browser ID.')
-  check(['create','view','claim','post','revise','redirect','deliver','release','rescue','issue','receive','resolve','locate'].includes(b.action),'Unknown action.')
+  check(['create','view','claim','post','revise','redirect','deliver','release','rescue','issue','receive','resolve','locate','rotate'].includes(b.action),'Unknown action.')
   if(b.action!=='create')check(typeof b.key==='string' && b.key.length<=80,'Missing invite.')
 }
 function createDrive(b){
-    const d={name:label(b.name),sample:b.sample===true,volunteer:uid(),stock:[],need:[],runs:[]}
+    const d={name:label(b.name),sample:b.sample===true,volunteer:uid(),inviteUntil:Date.now()+7*86400000,stock:[],need:[],runs:[]}
     if(d.sample){
       post(d,{kind:'stock',name:'Campus gate',qty:18})
       post(d,{kind:'need',name:'River shelter',qty:12,urgent:true})
@@ -63,7 +63,7 @@ function updateDrive(b,row){
   const receiptKey=r=>row.invite+'.s'+r.token
   const now=Date.now()
   const ticket=d.runs.find(r=>r.token && r.expires>now && receiptKey(r)===b.key)
-  check(admin||b.key===volunteerKey()||ticket,'Link unavailable, expired or already used. Ask the coordinator for help.',404)
+  check(admin||(b.key===volunteerKey()&&(!d.inviteUntil||d.inviteUntil>now))||ticket,'Link unavailable, expired or already used. Ask the coordinator for help.',404)
   for(const x of [...d.stock,...d.need]){
     x.item??='Blankets'
     x.area??='Local'
@@ -93,11 +93,17 @@ function updateDrive(b,row){
     }
     return {data:JSON.stringify(d),output:{receipt}}
   }
+  if(b.action==='rotate'){
+    check(b.previous===volunteerKey(),'Invite already changed. Refresh first.',409)
+    d.volunteer=uid()
+    d.inviteUntil=now+7*86400000
+  }
   if(b.action==='issue'){
     check(run && ['Awaiting receipt','Delivered'].includes(run.status),'This handoff is already closed.',409)
     if(!d.volunteer){
       check(b.upgrade===true,'Enable private receipt links first. Old volunteer links will be retired.',409)
       d.volunteer=uid()
+      d.inviteUntil=now+7*86400000
     }
     run.status='Awaiting receipt'
     run.token=uid()
@@ -171,7 +177,7 @@ function updateDrive(b,row){
     check(s.qty>=b.qty && n.qty>=b.qty,'Another pickup changed availability. Refresh and try again.',409)
     s.qty-=b.qty
     n.qty-=b.qty
-    d.runs.unshift({id:uid(),stock:s.id,need:n.id,qty:b.qty,user:b.user,alias:label(b.alias),status:'Reserved'})
+    d.runs.unshift({id:uid(),stock:s.id,need:n.id,qty:b.qty,user:b.user,alias:label(b.alias),status:'Reserved',reservedAt:now})
   }
   if(['deliver','release'].includes(b.action)){
     check(run?.status==='Reserved'||(b.action==='release' && run?.status==='Needs rerouting'),'Pickup changed. Refresh before proceeding.',409)
@@ -181,6 +187,7 @@ function updateDrive(b,row){
       d.stock.find(x=>x.id===run.stock).qty+=run.qty
       if(run.status==='Reserved')n.qty+=run.qty
       run.status='Released'
+      run.releasedAt=now
     }else{
       run.status='Awaiting receipt'
       run.reportedAt=now

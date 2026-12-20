@@ -21,11 +21,12 @@ function processDrive(b){
 }
 const server=http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
-  res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+  res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
   try{
-    if(req.method==='GET' && ['/','/app.js','/locations.js','/style.css'].includes(req.url)){
-      res.setHeader('Content-Type',({'/':'text/html','/app.js':'text/javascript','/locations.js':'text/javascript','/style.css':'text/css'})[req.url]+'; charset=utf-8')
-      return res.end(fs.readFileSync(req.url==='/'?'index.html':req.url.slice(1)))
+    if(req.method==='GET' && ['/','/app.js','/locations.js','/style.css','/map.js','/view.js','/leaflet.js','/leaflet.css'].includes(req.url)){
+      res.setHeader('Content-Type',(req.url==='/'?'text/html':req.url.endsWith('.css')?'text/css':'text/javascript')+'; charset=utf-8')
+      const path=req.url.startsWith('/leaflet.')?'node_modules/leaflet/dist'+req.url:req.url==='/'?'index.html':req.url.slice(1)
+      return res.end(fs.readFileSync(path))
     }
     check(req.method==='POST' && req.url==='/api','Unknown route',404)
     let body=''

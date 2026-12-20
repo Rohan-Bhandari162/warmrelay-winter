@@ -1,0 +1,80 @@
+const hindi=localStorage.relayLanguage==='hi'
+const t=(en,hi)=>hindi?hi:en
+const itemName=item=>item==='Jackets'?t('Jackets','जैकेट'):t('Blankets','कंबल')
+const when=ms=>new Date(ms).toLocaleString(t('en-IN','hi-IN'),{dateStyle:'medium',timeStyle:'short'})
+function distance(s,n){
+  const km=Locations.km(s,n)
+  if(km==null)return Locations.same(s,n)?t('Same area · no distance','एक ही इलाका · दूरी अज्ञात'):t('Distance unknown','दूरी अज्ञात')
+  return (km<.1?'< 0.1':km.toFixed(1))+t(' km',' किमी')
+}
+document.documentElement.lang=t('en','hi')
+const switcher=document.querySelector('#language')
+switcher.textContent=t('हिन्दी','English')
+switcher.lang=t('hi','en')
+switcher.onclick=()=>{
+  if([...document.querySelectorAll('input:not([type=hidden])')].some(x=>x.value!==x.defaultValue||x.checked!==x.defaultChecked)
+    &&!confirm(t('Switch language and clear unsaved entries?','भाषा बदलने पर बिना सहेजी जानकारी हट जाएगी। जारी रखें?')))return
+  localStorage.relayLanguage=t('hi','en')
+  location.reload()
+}
+if(hindi){
+  document.title='WarmRelay · सर्दियों में मदद'
+  document.querySelector('#region').textContent='शीतकालीन राहत / भारत'
+  document.querySelector('.hero small').textContent='01 / सर्दियों में सामुदायिक सहायता'
+  document.querySelector('h1').innerHTML='आपका सहयोग।<br><em>किसी का सहारा।</em>'
+  document.querySelector('.hero p').textContent='पता करें कि पास में किसे कंबल या जैकेट चाहिए। ज़रूरत बदलने पर नया स्थान चुनें और आश्रय से मिलने की पुष्टि लें।'
+  document.querySelector('#create label').firstChild.data='अभियान का नाम'
+  document.querySelector('#create input').placeholder='जैसे, दिल्ली परिसर अभियान'
+  document.querySelector('#create button').textContent='अभियान शुरू करें →'
+  document.querySelector('#sample').textContent='एक उदाहरण आज़माएँ ↗'
+  document.querySelector('.hero svg').setAttribute('aria-label','सर्द रात में कंबल पहुँचाती वैन')
+  document.querySelector('.steps').setAttribute('aria-label','WarmRelay कैसे काम करता है')
+  const roles=[
+    ['समन्वयक','दान का हिसाब रखें','हर पिकअप स्थान पर उपलब्ध कंबल और जैकेट की संख्या दर्ज करें। फिर पास के आश्रयों की ज़रूरत जोड़ें।'],
+    ['स्वयंसेवक','डिलीवरी चुनें','स्वयंसेवक लिंक खोलें। आश्रय चुनें और जितना सामान ले जा सकते हैं उतना बुक करें। माँग बदलने पर नया स्थान देखें।'],
+    ['आश्रय','प्राप्त सामान की पुष्टि करें','समन्वयक के निजी लिंक पर मिली हुई संख्या दर्ज करें। कम सामान मिला तो बाकी की माँग फिर खुल जाएगी।']
+  ]
+  document.querySelectorAll('.steps article').forEach((el,i)=>{
+    const [role,title,copy]=roles[i]
+    el.innerHTML='<small>0'+(i+1)+' / '+role+'</small><h3>'+title+'</h3>'+copy
+  })
+}
+function statusText(status){
+  return t(status==='Delivered'?'Legacy report · unconfirmed':status,{
+    Reserved:'बुक किया',Released:'वापस किया','Needs rerouting':'नया स्थान चुनें',
+    Delivered:'पुरानी डिलीवरी · पुष्टि बाकी','Awaiting receipt':'पुष्टि बाकी',Confirmed:'पुष्टि हुई',
+    Shortfall:'सामान कम मिला','Lost balance':'शेष सामान खो गया','Returned balance':'शेष सामान वापस मिला'
+  }[status]||status)
+}
+function progress(run){
+  const step=['Delivered','Awaiting receipt'].includes(run.status)?2:run.status==='Reserved'?1:3
+  if(['Released','Needs rerouting'].includes(run.status))return ''
+  const labels=[t('Reserved','बुक किया'),t('Reported','पहुँचाया'),run.status==='Confirmed'?t('Confirmed','पुष्टि हुई'):step===3?t('Partial receipt','कम मिला'):t('Receipt','पुष्टि')]
+  return '<ol class="progress">'+labels.map((l,i)=>'<li class="'+(i<step?'done':'')+'">'+(i<step?'✓ ':'')+l+'</li>').join('')+'</ol>'
+}
+function setupLog(entries,log){
+  const list=document.querySelector('#entries')
+  const filter=document.querySelector('#filter')
+  const find=document.querySelector('#find')
+  function paint(){
+    const query=find.value.trim().toLowerCase()
+    const rows=entries.filter(({r,keywords})=>{
+      const open=['Reserved','Needs rerouting'].includes(r.status)
+      return (!filter.value||(filter.value==='active'?open:filter.value==='mine'?r.mine:!open))&&keywords.toLowerCase().includes(query)
+    })
+    list.innerHTML=rows.map(({r})=>log(r)).join('')||t('No matching pickups.','कोई पिकअप नहीं मिला।')
+    document.querySelector('#found').textContent=rows.length+' / '+entries.length
+  }
+  filter.onchange=find.oninput=paint
+  paint()
+}
+function errorText(message,code){
+  if(!hindi)return message||'Please refresh and try again.'
+  if(code===404)return 'लिंक अमान्य है, पहले इस्तेमाल हो चुका है या इसकी अवधि समाप्त हो गई है। समन्वयक से नया लिंक माँगें।'
+  if(code===403)return 'इस लिंक या ब्राउज़र को अनुमति नहीं है। सही व्यक्ति के डिवाइस पर खोलें।'
+  if(code===409)return 'जानकारी बदल गई है। रीफ़्रेश करके नई संख्या और स्थान जाँचें।'
+  if(code===413)return 'बहुत अधिक डेटा है। नई सामग्री के लिए अलग अभियान बनाएँ।'
+  if(/latitude/.test(message))return 'अक्षांश और देशांतर के बीच कॉमा लगाएँ या खाली छोड़ें।'
+  if(/name/.test(message))return '1 से 60 अक्षरों का नाम लिखें।'
+  return 'जानकारी जाँचें और फिर कोशिश करें।'
+}

@@ -27,8 +27,12 @@ function frontend(endpoint){
   const code=js.replace("const apiEndpoint='/api'","const apiEndpoint="+JSON.stringify(url.href))
   if(js===code)throw Error('Missing frontend API setting')
   const html=fs.readFileSync('index.html','utf8').replace('<meta charset="utf-8">',
-    `<meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src ${url.origin}; style-src 'self' 'unsafe-inline'; base-uri 'none'; object-src 'none'">`)
-  return archive('site',{'index.html':Buffer.from(html),'app.js':Buffer.from(code),'locations.js':fs.readFileSync('locations.js'),'style.css':fs.readFileSync('style.css')})
+    `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; connect-src ${url.origin}; style-src 'self' 'unsafe-inline'; base-uri 'none'; object-src 'none'">`)
+  const files={'index.html':Buffer.from(html),'app.js':Buffer.from(code)}
+  for(const name of ['locations.js','style.css','map.js','view.js'])files[name]=fs.readFileSync(name)
+  for(const name of ['leaflet.js','leaflet.css'])files[name]=fs.readFileSync('node_modules/leaflet/dist/'+name)
+  files['leaflet-license.txt']=fs.readFileSync('node_modules/leaflet/LICENSE')
+  return archive('site',files)
 }
 if(require.main===module){
   const dir=path.resolve(out,'check')

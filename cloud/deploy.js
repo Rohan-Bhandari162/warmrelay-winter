@@ -22,7 +22,10 @@ async function verify({Web,Endpoint}){
       const html=await fetch(Web,{signal:AbortSignal.timeout(7000)})
       const js=await fetch(Web+'/app.js',{signal:AbortSignal.timeout(7000)})
       const source=await js.text()
-      if((await html.text()).includes('locations.js')&&source.includes(Endpoint)&&source.includes('receiptView'))break
+      if((await html.text()).includes('map.js')&&source.includes(Endpoint)&&source.includes('RouteMap.draw')){
+        const assets=await Promise.all(['view.js','map.js','leaflet.js','leaflet.css','locations.js'].map(name=>fetch(Web+'/'+name)))
+        if(assets.every(r=>r.ok) && (await assets[4].text()).trim()===fs.readFileSync('locations.js','utf8').trim() && (await assets[0].text()).includes('setupLog') && (await assets[1].text()).includes('RouteMap'))break
+      }
     }catch{}
     if(i===23)throw Error('Amplify content not visible yet. Retry with --verify.')
     await pause(5000)
@@ -47,6 +50,9 @@ async function verify({Web,Endpoint}){
   const id=booked.runs[0].id
   await api('deliver',{id})
   const ticket=(await api('issue',{id,key:admin})).runs[0].receiptKey
+  const previous=key
+  key=(await api('rotate',{key:admin,previous})).invite
+  await api('view',{key:previous},404)
   await api('receive',{key:ticket,user:randomUUID(),qty:12})
   await pause(1000)
   await api('view',{key:ticket},404)
@@ -58,7 +64,8 @@ async function main(){
   aws('sts','get-caller-identity')
   console.log('AWS sign-in verified in',region)
   const verifyOnly=process.argv.includes('--verify')
-  if(!verifyOnly){
+  const siteOnly=process.argv.includes('--site-only')
+  if(!verifyOnly&&!siteOnly){
     aws('cloudformation','validate-template','--template-body','file://cloud/stack.yaml')
     if(process.argv.includes('--validate'))return console.log('Template validated')
     console.log('Provisioning',stack)
@@ -68,11 +75,13 @@ async function main(){
   const outputs=aws('cloudformation','describe-stacks','--stack-name',stack,'--query','Stacks[0].Outputs')
   const settings=Object.fromEntries(outputs.map(x=>[x.OutputKey,x.OutputValue]))
   const {FunctionName,AppId,Endpoint}=settings
-  if(!verifyOnly){
+  if(!verifyOnly&&!siteOnly){
     const zip=backend()
     const digest=aws('lambda','update-function-code','--function-name',FunctionName,'--zip-file','fileb://.deploy/function.zip','--query','CodeSha256')
     if(digest!==createHash('sha256').update(zip).digest('base64'))throw Error('Unexpected Lambda code hash')
     aws('lambda','wait','function-updated-v2','--function-name',FunctionName)
+  }
+  if(!verifyOnly){
     const site=frontend(Endpoint)
     const branch=['--app-id',AppId,'--branch-name','main']
     const job=aws('amplify','create-deployment',...branch)

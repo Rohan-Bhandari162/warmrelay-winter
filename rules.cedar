@@ -1,3 +1,4 @@
+permit(principal, action == Action::"rotate", resource) when { context.admin };
 permit(principal, action == Action::"locate", resource) when { context.admin };
 permit(principal, action == Action::"issue", resource) when { context.admin };
 permit(principal, action == Action::"resolve", resource) when { context.admin };

@@ -5,5 +5,7 @@
 !rules.cedar
 !app.js
 !locations.js
+!map.js
+!view.js
 !index.html
 !style.css

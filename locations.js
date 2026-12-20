@@ -26,6 +26,6 @@ const Locations=(()=>{
     if(distance==null)return same(a,b)?'Same area · no distance':'Distance unknown'
     return distance<0.1?'< 0.1 km':distance.toFixed(1)+' km'
   }
-  return {parse,km,compare,label}
+  return {parse,km,same,compare,label}
 })()
 if(typeof module!=='undefined')module.exports=Locations

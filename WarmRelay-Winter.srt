@@ -1,0 +1,71 @@
+1
+00:00:00,000 --> 00:00:07,960
+Imagine it’s a cold evening in Delhi. A shelter asks for twelve blankets, and two volunteers both say, “I’ll take them.”
+
+2
+00:00:08,000 --> 00:00:12,760
+They’re both trying to help. But what if they’re counting on the same twelve blankets?
+
+3
+00:00:12,800 --> 00:00:20,760
+That’s why we built WarmRelay. Let me show you with a sample drive. We’ve got eighteen blankets and eight jackets at the campus gate.
+
+4
+00:00:20,800 --> 00:00:28,160
+Here’s Asha. She can see the straight-line distance to each shelter. River Shelter’s closest, so she takes all twelve.
+
+5
+00:00:28,200 --> 00:00:35,160
+See that? We’re down to six available. The other twelve are with Asha. Nobody’s confirmed a delivery yet.
+
+6
+00:00:35,200 --> 00:00:41,760
+Now Dev’s still looking at the old page. He tries to pick up those same blankets. And there’s the warning.
+
+7
+00:00:41,800 --> 00:00:47,160
+He refreshes, sees Asha’s already on it, and saves himself a trip to the gate.
+
+8
+00:00:47,200 --> 00:00:53,960
+But halfway there, Asha gets a call. “Actually, we’ve had another donation. We only need four now.”
+
+9
+00:00:54,000 --> 00:01:00,760
+So where do the other eight go? Well, they’re still with Asha. We can’t promise them to someone back on campus.
+
+10
+00:01:00,800 --> 00:01:07,960
+The community hall urgently needs three. The shelter by the station can take the other five. That works for Asha.
+
+11
+00:01:08,000 --> 00:01:14,560
+She accepts both stops together. If either request has changed, she’ll see a new plan before committing.
+
+12
+00:01:14,600 --> 00:01:20,960
+Now, Asha’s made all three stops. But there’s a difference between “I dropped it off” and “We got it.”
+
+13
+00:01:21,000 --> 00:01:28,360
+So the coordinator sends each shelter a private link. It works once, and Asha can’t sign off on her own delivery.
+
+14
+00:01:28,400 --> 00:01:36,760
+And look at this. The station was expecting five blankets. They counted four. That missing blanket goes back on their request.
+
+15
+00:01:36,800 --> 00:01:44,360
+It turns out one blanket came back to the gate. Only after the coordinator checks it in does it show up as available again.
+
+16
+00:01:44,400 --> 00:01:53,560
+Let me show you what’s happening behind the scenes. AWS Amplify hosts the site. API Gateway calls Lambda, where Cedar checks permissions.
+
+17
+00:01:53,600 --> 00:02:02,760
+And here’s that same drive in DynamoDB. Revision fourteen. If two people try to change the same version, only one update goes through.
+
+18
+00:02:02,800 --> 00:02:11,560
+So, eleven blankets confirmed by shelters. Seven at the gate. We know where all eighteen are, even after the plan changed.

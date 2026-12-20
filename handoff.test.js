@@ -70,6 +70,7 @@ test('public pins reject invalid coordinates, handle date line and prefer real d
   assert.equal(Locations.km(point('0,0'),point('0,0')),0)
   assert.ok(Math.abs(Locations.km(point('0,179.9'),point('0,-179.9'))-22.239)<.01)
   assert.equal(Locations.km(point(''),point('0,0')),null)
+  assert.equal(Locations.same(point('',' North Delhi '),point('0,0','north delhi')),true)
   assert.ok(Locations.compare(point('0,0'),point('0,1','Other'),point('0,2'))<0)
   assert.ok(Locations.compare(point(''),point(''),point('','Other'))<0)
   const {act,key}=fixture()
@@ -78,4 +79,25 @@ test('public pins reject invalid coordinates, handle date line and prefer real d
   assert.throws(()=>act('locate',{id:s.id,version:s.version,pin:'123,2'}),{status:400})
   act('locate',{id:s.id,version:s.version,pin:'0,0'})
   assert.throws(()=>act('claim',{alias:'X',stock:s.id,need:act('view').need[0].id,qty:1,stockVersion:s.version}),{status:409})
+})
+test('coordinator alone can replace invites without breaking ownership or outstanding receipts',()=>{
+  const {act,id,key,row}=fixture()
+  const ticket=act('issue',{id}).runs[0].receiptKey
+  const d=act('view')
+  const booked=act('claim',{key,qty:2,alias:'V',stock:d.stock[0].id,need:d.need[0].id}).runs[0]
+  for(const wrong of [key,ticket])assert.throws(()=>act('rotate',{key:wrong,previous:key}),{status:403})
+  const replacement=act('rotate',{previous:key})
+  assert.notEqual(replacement.invite,key)
+  assert.ok(replacement.inviteUntil>Date.now()+6*86400000)
+  assert.throws(()=>act('rotate',{previous:key}),{status:409})
+  assert.throws(()=>act('view',{key}),{status:404})
+  assert.ok(act('view',{key:replacement.invite}).runs[0].mine)
+  const state=JSON.parse(row.data)
+  state.inviteUntil=Date.now()-1
+  row.data=JSON.stringify(state)
+  assert.throws(()=>act('deliver',{id:booked.id,key:replacement.invite}),{status:404})
+  act('receive',{key:ticket,user:randomUUID(),qty:6})
+  const fresh=act('rotate',{previous:replacement.invite})
+  assert.equal(act('deliver',{id:booked.id,key:fresh.invite}).runs[0].status,'Awaiting receipt')
+  assert.equal(act('view').runs[1].status,'Confirmed')
 })
