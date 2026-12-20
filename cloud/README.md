@@ -17,6 +17,8 @@ For a fresh clone with AWS CLI on PATH, run these commands from the repository r
 
 The CLI defaults to profile warmrelay and region ap-south-1. Override AWS_PROFILE or AWS_REGION before running the npm commands if needed. Only the final command provisions resources. Use an account where you are authorized to deploy. Browser login requires SignInLocalDevelopmentAccess for an IAM identity. The deploying role needs CloudFormation validate, create/update, change-set, describe and event permissions for warmrelay-winter, management of the resources in stack.yaml including IAM role creation, inline policy management and iam:PassRole to Lambda, plus Lambda update/get configuration and Amplify create-deployment, start-deployment and get-job. The application role only reads and conditionally writes its own table and writes its own log streams.
 
+For an existing stack with unchanged infrastructure, `npm run deploy:aws -- --code-only` updates Lambda code and the Amplify site without creating or updating the CloudFormation stack. Verification uses a fresh fictional sample and checks that replaying a reservation leaves the pickup count and drive version unchanged.
+
 ## What gets deployed
 
 Amplify Hosting serves the browser files in [public/](../public/), the shared location module and Leaflet assets over HTTPS. API Gateway exposes POST /api. CORS allows the Amplify branch origin. Lambda runs the same Cedar and drive logic as the local server. DynamoDB uses a strongly consistent read and a conditional write on a revision number. Concurrent changes return HTTP 409. A random drive identifier serves as the partition key. New coordinator, volunteer and shelter links each carry a separate secret.

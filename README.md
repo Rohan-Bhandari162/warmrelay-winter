@@ -37,6 +37,10 @@ AWS Amplify hosts the site. API Gateway sends requests to Lambda, where Cedar ch
 
 [See the recorded AWS results](docs/demo/README.md#what-changed-in-dynamodb) · [Read the deployment guide](cloud/README.md)
 
+### Trip planning and reliability
+
+[Trip planning](docs/drive-guide.md#planning-a-trip) includes optional road travel estimates and request timestamps. Reservation IDs protect against duplicate pickups after a lost reply. The [mobile suite](docs/development.md#checks) covers four screen sizes in Edge, Firefox and WebKit. The [staging test plan](docs/aws-staging-test.md) lists how to verify reservations separately on AWS.
+
 ## Run locally
 
 Use Node.js 24 or 26 and npm. The local version uses SQLite and needs no AWS credentials.

@@ -6,7 +6,7 @@ const {DynamoDBClient,CreateTableCommand}=require('@aws-sdk/client-dynamodb')
 const {makeHandler}=require('../src/lambda')
 const origin='https://main.example.test'
 
-test('Lambda uses conditional writes across concurrent workers and preserves rerouted inventory',async t=>{
+async function fixture(t){
   const server=dynalite({createTableMs:0})
   server.listen(0,'127.0.0.1')
   await once(server,'listening')
@@ -27,11 +27,17 @@ test('Lambda uses conditional writes across concurrent workers and preserves rer
     return JSON.parse(result.body)
   }
   assert.equal((await api('create',{},makeHandler(db,table,'https://elsewhere.test'))).statusCode,403)
+  return {api,ok,db,table,user,other,setKey:value=>{key=value}}
+}
+test('Lambda uses conditional writes across concurrent workers and preserves rerouted inventory',async t=>{
+  const {api,ok,db,table,user,other,setKey}=await fixture(t)
   assert.equal((await api('create',{name:'X'.repeat(5000)})).statusCode,413)
   assert.equal((await api('create',{user:'not-a-browser-id'})).statusCode,400)
-  const admin=key=(await ok(api('create',{name:'Cloud test',sample:true}))).key
+  const admin=(await ok(api('create',{name:'Cloud test',sample:true}))).key
+  setKey(admin)
   const drive=await ok(api('view'))
-  key=drive.invite
+  const key=drive.invite
+  setKey(key)
   assert.equal((await api('view',{key:key+'.wrong'})).statusCode,404)
   assert.equal((await api('post',{kind:'stock',qty:4,name:'No'})).statusCode,403)
   // Force both reads to finish before either write, making the conflict deterministic.
@@ -98,4 +104,76 @@ test('Lambda uses conditional writes across concurrent workers and preserves rer
     return {Item:{admin:{S:admin},snapshot:{S:JSON.stringify(full)},revision:{N:'2'}}}
   }},table,origin)
   assert.equal((await api('claim',claim,bounded)).statusCode,413)
+})
+
+test('a lost Lambda response and parallel retries reserve a partial load exactly once',async t=>{
+  const {api,ok,db,table,other,setKey}=await fixture(t)
+  const admin=(await ok(api('create',{name:'Retry test',sample:true}))).key
+  setKey(admin)
+  const initial=await ok(api('view'))
+  setKey(initial.invite)
+  const request={claimId:crypto.randomUUID(),alias:'Runner',qty:3,stock:initial.stock[0].id,
+    need:initial.need[0].id,requestVersion:0,stockVersion:0}
+  // Lose the acknowledgment after DynamoDB has committed, while enough stock
+  // remains for another request of the same size.
+  const lost=makeHandler({async send(command){
+    const response=await db.send(command)
+    if(command.constructor.name==='PutItemCommand')throw Object.assign(new Error('Lost response'),{name:'TimeoutError'})
+    return response
+  }},table,origin)
+  assert.equal((await api('claim',request,lost)).statusCode,503)
+  const retries=await Promise.all(Array.from({length:6},()=>ok(api('claim',request))))
+  for(const d of retries){
+    assert.equal(d.replayed,true)
+    assert.equal(d.revision,2)
+    assert.equal(d.runs.length,1)
+    assert.equal(d.runs[0].id,retries[0].runs[0].id)
+    assert.equal(d.stock[0].qty,15)
+    assert.equal(d.need[0].qty,9)
+    assert.equal(d.stock[1].qty,8)
+    assert.equal(d.need[0].version,1)
+    assert.ok(!JSON.stringify(d).includes(request.claimId))
+  }
+  for(const mismatched of [{qty:2},{alias:'different'},{user:other},{need:initial.need[1].id}]){
+    assert.equal((await api('claim',{...request,...mismatched})).statusCode,409)
+  }
+  const held=await ok(api('revise',{key:admin,need:request.need,version:1,qty:0}))
+  const run=held.runs[0]
+  await ok(api('rescue',{id:run.id,plan:run.plan}))
+  const late=await ok(api('claim',request))
+  assert.equal(late.replayed,true)
+  assert.equal(late.revision,4)
+  assert.equal(late.stock[0].qty,15)
+  assert.equal(late.runs.length,1)
+  await ok(api('release',{id:late.runs[0].id}))
+  const returned=await ok(api('claim',request))
+  assert.equal(returned.revision,5)
+  assert.equal(returned.stock[0].qty,18)
+  assert.equal(returned.runs[0].status,'Released')
+  assert.equal(returned.runs.length,1)
+})
+
+test('timeout before commit and simultaneous same-ID claims do not double book',async t=>{
+  const {api,ok,db,table,setKey}=await fixture(t)
+  setKey((await ok(api('create',{name:'Delayed writes',sample:true}))).key)
+  const d=await ok(api('view'))
+  setKey(d.invite)
+  const claim={claimId:crypto.randomUUID(),alias:'Runner',qty:2,stock:d.stock[0].id,need:d.need[0].id}
+  const timeout=makeHandler({async send(command){
+    if(command.constructor.name==='PutItemCommand')throw Object.assign(new Error('Timeout'),{name:'TimeoutError'})
+    return db.send(command)
+  }},table,origin)
+  assert.equal((await api('claim',claim,timeout)).statusCode,503)
+  assert.equal((await ok(api('view'))).revision,1)
+  const race=await Promise.all(Array.from({length:4},()=>api('claim',claim)))
+  assert.ok(race.every(x=>[200,409].includes(x.statusCode)))
+  assert.equal(race.filter(x=>x.statusCode===200&&!JSON.parse(x.body).replayed).length,1)
+  const retry=await ok(api('claim',claim))
+  assert.equal(retry.replayed,true)
+  const result=await ok(api('view'))
+  assert.equal(result.revision,2)
+  assert.equal(result.stock[0].qty,16)
+  assert.equal(result.need[0].qty,10)
+  assert.equal(result.runs.length,1)
+  assert.equal(result.runs[0].qty,2)
 })

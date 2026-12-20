@@ -2,6 +2,17 @@
 
 [Live app](https://main.d320cdfa4o1wpc.amplifyapp.com) · [Reproduce the handoffs](../drive-guide.md) · [Current captions](WarmRelay-Winter.srt)
 
+## Local preview cut
+
+The separate local file `WarmRelay-Preview.mp4` (2:31) retains the original AWS example below. It adds two narrated scenes from local testing. [Preview captions](WarmRelay-Preview.srt) accompany this version.
+
+| Start | Evidence | Scope |
+| --- | --- | --- |
+| 02:12 | [Sample mobile route](../images/trip-preview.png) with the request timestamp, 1.1 km straight line and 1.8 km by road | Local Edge viewport with a real OSRM response for fictional public pins. About four minutes by car, excluding traffic. |
+| 02:21 | One 3-blanket pickup after a lost reply and six simultaneous retries. 15 available and 9 still needed. | [Lambda handler and local DynamoDB emulator](../../tests/cloud.test.js). The [staging plan](../aws-staging-test.md) is pending. |
+
+## Recorded AWS walkthrough
+
 The film uses a fictional sample drive on the public deployment, six isolated browser profiles and locally generated Kokoro narration. It cuts between profiles, shortens waits and holds key frames. The AWS slide formats selected fields from the Amplify, Lambda and DynamoDB CLI responses for this run. The receipt links acknowledge quantities, without verifying the real-world identity of their holders.
 
 | Start | Screen | Narration |

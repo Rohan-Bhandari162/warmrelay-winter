@@ -21,9 +21,19 @@ Open [localhost:3000](http://127.0.0.1:3000). The server creates `relay.db` in t
 | `npm test` | SQLite API, Cedar permissions, stock conservation, receipts and DynamoDB conditional writes against a local emulator |
 | `npm run test:burst` | 25 simultaneous local requests for 12 blankets. Expect 1 accepted claim and 24 conflicts. |
 | `npm run build:aws` | Builds both ZIP files under `.deploy/` and checks that the packaged Lambda starts. No deployment occurs. |
-| `npm run test:mobile` | 360px English and Hindi flow, invite replacement, rerouting, partial receipt, history and missing location fallback |
+| `npm run test:mobile` | Edge, Firefox and WebKit at 320×568, 360×780, 390×844 and 430×932. Exercises English and Hindi, lost replies, route estimates and fallback, rerouting, partial receipts and history. |
 
-The mobile check uses an installed copy of Microsoft Edge and Playwright Core. Install the optional runner with `npm install --no-save --package-lock=false playwright-core@1.66.1`. The test uses an in-memory database and blocks external requests.
+Install Microsoft Edge and run `npx playwright-core install firefox webkit` after `npm ci`. Run all cases with `npm run test:mobile`, or select engines with `npm run test:mobile -- firefox webkit`. The test uses an in-memory SQLite server, intercepts OSRM responses and blocks other external requests. It simulates a timeout by discarding the first successful reservation response. A successful retry must use the identical body and leave only one pickup.
+
+These tests use touch-enabled browser viewports on a computer. Firefox uses a resized viewport without mobile device emulation. On Windows, Firefox loopback requests go through Playwright's HTTP client to the same local server. Set `FIREFOX_LOCAL_RELAY=0` to exercise direct Firefox networking, or `1` to enable the relay on another platform. The suite does not certify physical devices or Safari on iOS.
+
+## Reservation retries
+
+Each new reservation form submission carries a UUID in `claimId`. The browser makes one automatic retry for a missing or unreadable response or HTTP 502, 503 or 504. Both attempts use the same request body. If the result is still unknown, refresh and check the existing pickups before trying again. Other actions do not retry automatically.
+
+The server stores the original request details on the reservation. An identical retry by the original browser returns the current board with `replayed: true` and skips the write. Changing the volunteer, alias, pickup, destination or quantity with the same ID returns 409. Split and returned pickups keep the original metadata. Legacy clients that omit the ID do not get replay detection. Different UUIDs represent separate intentions. The request version and conditional write still guard against stale stock.
+
+The [AWS staging test plan](aws-staging-test.md) describes independent verification. Automated tests use a local DynamoDB emulator and inject failures before and after a write.
 
 ## Application layout
 

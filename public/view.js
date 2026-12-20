@@ -5,7 +5,13 @@ const when=ms=>new Date(ms).toLocaleString(t('en-IN','hi-IN'),{dateStyle:'medium
 function distance(s,n){
   const km=Locations.km(s,n)
   if(km==null)return Locations.same(s,n)?t('Same area · no distance','एक ही इलाका · दूरी अज्ञात'):t('Distance unknown','दूरी अज्ञात')
-  return (km<.1?'< 0.1':km.toFixed(1))+t(' km',' किमी')
+  return (km<.1?'< 0.1':km.toFixed(1))+t(' km straight line',' किमी सीधी दूरी')
+}
+function needTime(need){
+  const date=new Date(need.updatedAt)
+  if(!Number.isFinite(need.updatedAt)||!Number.isFinite(date.getTime()))return '<small class="freshness">'+t('Last update unknown','पिछले अपडेट का समय अज्ञात')+'</small>'
+  const label=date.toLocaleString(t('en-IN','hi-IN'),{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
+  return '<small class="freshness">'+t('Need updated ','माँग अपडेट हुई · ')+'<time datetime="'+date.toISOString()+'">'+esc(label)+'</time></small>'
 }
 document.documentElement.lang=t('en','hi')
 const switcher=document.querySelector('#language')

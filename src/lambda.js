@@ -26,11 +26,12 @@ function makeHandler(client,TableName,origin){
     check(Item,'Drive unavailable. Check the invite link.',404)
     const {data,output}=updateDrive(b,{invite,admin:Item.admin.S,data:Item.snapshot.S})
     const revision=Number(Item.revision.N)
-    if(b.action!=='view'){
+    const write=b.action!=='view' && !output.replayed
+    if(write){
       if(['post','claim'].includes(b.action))check(Buffer.byteLength(data)<300000,'Start a new drive. Remaining capacity is reserved for closing existing pickups.',413)
       await save(invite,Item.admin.S,data,revision)
     }
-    return {...output,revision:revision+Number(b.action!=='view')}
+    return {...output,revision:revision+Number(write)}
   }
   function respond(statusCode,value){
     return {statusCode,headers:{'content-type':'application/json','cache-control':'no-store'},body:JSON.stringify(value)}

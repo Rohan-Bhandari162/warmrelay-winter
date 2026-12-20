@@ -22,9 +22,9 @@ async function verify({Web,Endpoint}){
       const html=await fetch(Web,{signal:AbortSignal.timeout(7000)})
       const js=await fetch(Web+'/app.js',{signal:AbortSignal.timeout(7000)})
       const source=await js.text()
-      if((await html.text()).includes('map.js')&&source.includes(Endpoint)&&source.includes('RouteMap.draw')){
-        const assets=await Promise.all(['view.js','map.js','leaflet.js','leaflet.css','locations.js'].map(name=>fetch(Web+'/'+name)))
-        if(assets.every(r=>r.ok) && (await assets[4].text()).trim()===fs.readFileSync('src/locations.js','utf8').trim() && (await assets[0].text()).includes('setupLog') && (await assets[1].text()).includes('RouteMap'))break
+      if((await html.text()).includes('trip.js')&&source.includes(Endpoint)&&source.includes('Trip.mount')&&source.includes('claimId')){
+        const assets=await Promise.all(['view.js','map.js','leaflet.js','leaflet.css','locations.js','trip.js'].map(name=>fetch(Web+'/'+name,{signal:AbortSignal.timeout(7000)})))
+        if(assets.every(r=>r.ok) && (await assets[4].text()).trim()===fs.readFileSync('src/locations.js','utf8').trim() && (await assets[0].text()).includes('needTime') && (await assets[1].text()).includes('RouteMap') && (await assets[5].text()).includes('routing.openstreetmap.de'))break
       }
     }catch{}
     if(i===23)throw Error('Amplify content not visible yet. Retry with --verify.')
@@ -44,9 +44,15 @@ async function verify({Web,Endpoint}){
   const admin=key
   const d=await api('view')
   key=d.invite
-  const claim={alias:'Test',qty:12,stock:d.stock[0].id,need:d.need[0].id}
+  if(!Number.isFinite(d.need[0].updatedAt))throw Error('Missing shelter timestamp')
+  const claim={alias:'Test',qty:12,stock:d.stock[0].id,need:d.need[0].id,claimId:randomUUID()}
   const booked=await api('claim',claim)
-  await api('claim',{...claim,user:randomUUID()},409)
+  const replay=await api('claim',claim)
+  if(!replay.replayed||replay.revision!==booked.revision||replay.runs.length!==1||
+    replay.runs[0].id!==booked.runs[0].id||replay.stock[0].qty!==6||replay.need[0].qty!==0)throw Error('Reservation replay check failed')
+  console.log('Sample reservation replay verified. One pickup, six available, zero open at River shelter.')
+  await api('claim',{...claim,user:randomUUID(),claimId:randomUUID()},409)
+  await pause(1000)
   const id=booked.runs[0].id
   await api('deliver',{id})
   const ticket=(await api('issue',{id,key:admin})).runs[0].receiptKey
@@ -65,7 +71,8 @@ async function main(){
   console.log('AWS sign-in verified in',region)
   const verifyOnly=process.argv.includes('--verify')
   const siteOnly=process.argv.includes('--site-only')
-  if(!verifyOnly&&!siteOnly){
+  const codeOnly=process.argv.includes('--code-only')
+  if(!verifyOnly&&!siteOnly&&!codeOnly){
     aws('cloudformation','validate-template','--template-body','file://cloud/stack.yaml')
     if(process.argv.includes('--validate'))return console.log('Template validated')
     console.log('Provisioning',stack)

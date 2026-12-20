@@ -67,4 +67,14 @@ nav button:hover{color:white}
 @media(max-width:950px){.board,.proposal{grid-template-columns:1fr}.board article{width:100%}.board{gap:14px}.proposal{gap:0}}
 @media(max-width:520px){nav{gap:6px}nav button{font-size:14px;padding:8px 11px}.filters label{flex:auto}.row h2{margin:12px 0}.row{gap:8px}header a{font-size:24px}#language{padding:9px}.hero svg{max-width:310px}.ledger{font-size:13px}.balances{margin:14px 0}.line>div{max-width:100%}.stops button,.handoff button{width:100%}}
 .stops,.rescue,.balances,#copy,.receipt{scroll-margin-top:96px}
+.freshness,.trip small{letter-spacing:0;font:14px/1.5 "Segoe UI",sans-serif;color:#415f55}
+.freshness,.trip small:not([hidden]){display:block;width:100%;margin-top:4px}
+.trip:empty{display:none}
+.trip{margin:9px 0;max-width:100%;font-size:15px;overflow-wrap:anywhere}
+.trip a{color:#16584c;text-decoration:underline}
+.trip button{background:#fffdf6;color:#18483f;border:1px solid #65847c;padding:10px 14px;font-size:15px;max-width:100%}
+.trip button:hover{background:#e2efe5}
+.trip [role=status]:not(:empty){padding:9px 0}
+.trip .road-estimate{border-block:1px solid #a8bdad}
+.road-estimate b{color:#15554a}
 @media(max-width:520px){#create label,#create button{flex:1 1 100%}.ledger{font-size:14px}html[lang=hi] .ledger{font-size:15px}}

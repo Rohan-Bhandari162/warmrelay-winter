@@ -25,6 +25,16 @@ Clearing browser storage loses access to personal pickup controls. A coordinator
 3. Reserve all twelve requested blankets for River shelter in the sample. Try the same request from the stale second browser. Expect a conflict. Refresh to see the successful reservation.
 4. Release to restore both counts or report the drop-off for shelter confirmation. To reproduce the video, keep the first reservation open for the change below.
 
+## Planning a trip
+
+**Need updated** shows the local date and time of the request, its last revision or the most recent shortage that reopened demand. A reservation alone does not make the request look newer. Older records show **Last update unknown** until the next demand change. Refresh before leaving to check for changes.
+
+Choose **Estimate drive from pickup** below a reservation or on an active pickup. For a proposed split, **Estimate drive in stop order** starts at the collection point and visits the suggested stops in order. The result shows road kilometres and estimated driving minutes. It excludes live traffic, loading and stop times. The estimate does not change how requests are ranked or where supplies are reserved.
+
+This opt-in lookup sends public coordinates and your IP to [FOSSGIS](https://routing.openstreetmap.de/about.html), which logs requests. The browser omits drive links, aliases and browser IDs. It caches a successful estimate in memory for five minutes and limits lookups to one per 1.1 seconds per page. This shared public service is for light interactive use. Review its usage policy and arrange suitable routing capacity before wider use.
+
+If routing fails, takes longer than 6.5 seconds or finds a road more than 500 metres from a pin, the screen keeps the **straight line** distances from the pickup. It never turns those distances into guessed minutes. Missing pins leave neighbourhood matching available.
+
 ## Changing shelter needs
 
 Post blankets and jackets separately. Enter optional public meeting coordinates as latitude, longitude or use the current location button at a public point. Review before saving. Saved pins are rounded to four decimal places and visible to drive participants. Never use home addresses or confidential shelter locations. The browser can decline permission. Manual entry and neighbourhood matching work without geolocation.

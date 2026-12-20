@@ -4,15 +4,29 @@ const user=localStorage.relayUser ||= crypto.randomUUID()
 let key=location.hash.slice(1), busy=false, generation=0
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const formData=f=>Object.fromEntries(new FormData(f))
+// Retry only reservations, with exactly the same ID and quantities.
+async function request(action,body){
+  for(let attempt=0; ;attempt++){
+    try{
+      const resp=await fetch(apiEndpoint,{method:'POST',signal:AbortSignal.timeout(18000),headers:{'Content-Type':'application/json'},body})
+      if(action==='claim'&&[502,503,504].includes(resp.status))throw Error('Uncertain reservation')
+      if(resp.status===429)return {resp}
+      return {resp,d:await resp.json()}
+    }catch(error){
+      if(action!=='claim'||attempt)throw error
+      notice.textContent=t('Checking whether your pickup was saved…','पिकअप सहेजा गया या नहीं, जाँच रहे हैं…')
+      await new Promise(resolve=>setTimeout(resolve,600))
+    }
+  }
+}
 async function send(action,data={}){
   if(busy)return
   busy=true
   page.setAttribute('aria-busy','true')
   notice.textContent=t('Working…','कृपया प्रतीक्षा करें…')
   try{
-    const resp=await fetch(apiEndpoint,{method:'POST',signal:AbortSignal.timeout(18000),headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,qty:Number(data.qty),action,user,key})})
+    const {resp,d}=await request(action,JSON.stringify({...data,qty:Number(data.qty),action,user,key}))
     if(resp.status===429){notice.textContent=t('Busy right now. Please retry in a few seconds.','कुछ सेकंड बाद फिर कोशिश करें।');return}
-    const d=await resp.json()
     if(!resp.ok){
       notice.textContent=errorText(d.error,resp.status)
       if(resp.status===404){
@@ -32,7 +46,12 @@ async function send(action,data={}){
       return
     }
     if(d.key){location.hash=d.key;return}
-    render(d,action)
+    render(d,d.replayed?'view':action)
+    if(d.replayed){
+      notice.textContent=t('This reservation was already saved. Check your pickups for its current status.','यह पिकअप पहले ही सहेजा गया था। मौजूदा स्थिति के लिए अपने पिकअप देखें।')
+      page.querySelector('.rescue,.stops,.handoff,#history')?.scrollIntoView({block:'start'})
+      return
+    }
     const nextStep={claim:'.stops',rescue:'.stops',redirect:'.stops',deliver:'.handoff',rotate:'#copy',resolve:'.balances',revise:'.rescue',receive:'.receipt'}
     if(nextStep[action])page.querySelector(nextStep[action])?.scrollIntoView({block:'start'})
     notice.textContent=hindi?({
@@ -41,7 +60,7 @@ async function send(action,data={}){
       deliver:'डिलीवरी दर्ज हुई। समन्वयक अब आश्रय को लिंक भेज सकते हैं।',release:'सामान फिर उपलब्ध है।',issue:'निजी लिंक सीधे आश्रय को भेजें।',
       receive:'प्राप्ति दर्ज हुई। धन्यवाद।',resolve:'अंतर का हिसाब पूरा हुआ।',locate:'स्थान अपडेट हुआ।',rotate:'पुराना लिंक बंद हो गया। नया लिंक स्वयंसेवकों को भेजें।'
     })[action]:({rotate:'Old link retired. Copy and share the new volunteer link.',view:'',revise:'Request updated. Check the pickup log for route changes.',rescue:'Split saved. Report each drop-off separately.',redirect:'Destination updated. Check remaining items.',post:'Added to the drive.',claim:'Pickup reserved. Report the drop-off on arrival.',deliver:'Drop-off reported. The coordinator can now share the shelter link.',release:'Released. Stock restored.',issue:'Receipt ready. Copy the private link directly to the shelter.',receive:'Receipt saved. Thank you.',resolve:'Discrepancy closed.',locate:'Meeting point updated.'})[action]
-  }catch{notice.textContent=t('Could not load the drive. Check your connection and refresh.','कनेक्शन जाँचें और फिर रीफ़्रेश करें।')}
+  }catch{notice.textContent=action==='claim'?t('Reservation status unknown. Refresh and check your pickups before reserving again.','बुकिंग की पुष्टि नहीं हुई। फिर से बुक करने से पहले रीफ़्रेश करके अपने पिकअप देखें।'):t('Could not load the drive. Check your connection and refresh.','कनेक्शन जाँचें और फिर रीफ़्रेश करें।')}
   finally{busy=false;page.setAttribute('aria-busy','false')}
 }
 window.onhashchange=()=>location.reload()
@@ -150,23 +169,23 @@ function render(d,action='view'){
     const plan=r.plan||[], left=r.qty-total(plan)
     const stops=plan.map(s=>{
       const n=shelter(s.need)
-      return '<li><b>'+s.qty+' × '+esc(n.name)+'</b> · '+esc(distance(stock(r),n))+(n.urgent?' · '+urgent:'')+'</li>'
+      return '<li><b>'+s.qty+' × '+esc(n.name)+'</b> · '+esc(distance(stock(r),n))+(n.urgent?' · '+urgent:'')+needTime(n)+'</li>'
     }).join('')
     return '<article class="rescue"><small>'+t('ROUTE CHANGE','स्थान बदला')+' / '+esc(r.alias)+'</small><h3>'+r.qty+' '+itemName(stock(r).item).toLowerCase()+t(' need a new destination',' के लिए नया स्थान चुनें')+'</h3>'+
       '<div>'+esc(shelter(r.need).name)+t(' reduced its request. Keep these items with you until reassigned or returned.',' की माँग घटी। नया स्थान तय होने या वापसी तक सामान अपने पास रखें।')+'</div>'+
       (stops?'<div class="proposal"><div><ol>'+stops+'</ol><div>'+t('Urgent first, then straight-line distance from pickup. Up to four stops.','पहले तत्काल माँग, फिर पिकअप से सीधी दूरी। अधिकतम चार स्थान।')+'</div>'+
       (left?'<strong>'+left+t(' will stay with you for another trip or return.',' अभी आपके पास रहेंगे। बाद में पहुँचाएँ या वापस करें।')+'</strong>':'')+
-      '<div><button data-rescue="'+r.id+'">'+t('Accept '+plan.length+(plan.length===1?' stop':' stops')+' · '+total(plan)+' items',plan.length+' स्थान स्वीकारें · '+total(plan)+' सामान')+'</button></div></div><div id="route-'+r.id+'"></div></div>':'')+
+      '<div class="trip" id="trip-'+r.id+'"></div><div><button data-rescue="'+r.id+'">'+t('Accept '+plan.length+(plan.length===1?' stop':' stops')+' · '+total(plan)+' items',plan.length+' स्थान स्वीकारें · '+total(plan)+' सामान')+'</button></div></div><div id="route-'+r.id+'"></div></div>':'')+
       '<details><summary>'+t('Choose a different shelter or return items','दूसरा आश्रय चुनें या सामान लौटाएँ')+'</summary>'+controls(r)+'</details></article>'
   }
   function options(s){
     return needs.filter(n=>n.qty && n.item===s.item)
       .sort((a,b)=>Locations.compare(s,a,b))
-      .map(n=>'<option value="'+n.id+'">'+esc(distance(s,n))+' · '+(n.urgent?urgent+' · ':'')+esc(n.name)+' ('+n.qty+')</option>').join('')
+      .map(n=>'<option value="'+n.id+'">'+esc(n.name)+' ('+n.qty+') · '+(n.urgent?urgent+' · ':'')+esc(distance(s,n))+'</option>').join('')
   }
   function change(x){
     const reserved=total(active.filter(r=>r.need===x.id))
-    return '<small>'+reserved+t(' assigned',' बुक')+'</small>'+(!d.admin?'':'<details><summary>'+t('Edit need','माँग बदलें')+'</summary><form data-kind="revise" class="stack"><input type="hidden" name="need" value="'+x.id+'"><input type="hidden" name="version" value="'+(x.version||0)+'"><label>'+t('Still needed, including assigned','बुक किए सहित कुल बाकी माँग')+'<input name="qty" type="number" min="0" max="10000" required value="'+(reserved+x.qty)+'"></label>'+t('Excess stays with the volunteer for rerouting.','अतिरिक्त सामान स्वयंसेवक के पास रहेगा।')+'<button>'+t('Update need','माँग सहेजें')+'</button></form></details>')
+    return '<small>'+reserved+t(' assigned',' बुक')+'</small>'+needTime(x)+(!d.admin?'':'<details><summary>'+t('Edit need','माँग बदलें')+'</summary><form data-kind="revise" class="stack"><input type="hidden" name="need" value="'+x.id+'"><input type="hidden" name="version" value="'+(x.version||0)+'"><label>'+t('Still needed, including assigned','बुक किए सहित कुल बाकी माँग')+'<input name="qty" type="number" min="0" max="10000" required value="'+(reserved+x.qty)+'"></label>'+t('Excess stays with the volunteer for rerouting.','अतिरिक्त सामान स्वयंसेवक के पास रहेगा।')+'<button>'+t('Update need','माँग सहेजें')+'</button></form></details>')
   }
   function controls(r){
     const reroute=r.status==='Needs rerouting'
@@ -190,13 +209,13 @@ function render(d,action='view'){
     const stamp=r.resolvedAt||r.receivedAt||r.releasedAt||r.reportedAt||r.reservedAt
     return '<div class="line row"><div><b>'+r.qty+' × '+route(r)+'</b><br>'+esc(r.alias)+(r.mine?t(' (you)',' (आप)'):'')+' · '+statusText(r.status)+
       (stamp?'<br><small>'+(r.receivedAt?t(r.received+' of '+r.qty+' received · ',r.qty+' में से '+r.received+' मिले · '):'')+when(stamp)+'</small>':'')+
-      (r.status==='Reserved'?' · '+esc(distance(stock(r),shelter(r.need)))+point(shelter(r.need),false):'')+progress(r)+'</div><div>'+controls(r)+'</div></div>'
+      (r.status==='Reserved'?' · '+esc(distance(stock(r),shelter(r.need)))+point(shelter(r.need),false)+(r.mine?'<div class="trip" id="trip-'+r.id+'"></div>':''):'')+progress(r)+'</div><div>'+controls(r)+'</div></div>'
   }
   const mine=active.filter(r=>r.mine)
   const follow=d.runs.filter(r=>awaiting.includes(r)||r.status==='Shortfall')
   const history=d.runs.filter(r=>!follow.includes(r)&&(!r.mine || !['Reserved','Needs rerouting'].includes(r.status)))
   const expired=d.inviteUntil&&d.inviteUntil<=Date.now()
-  const claimCard='<article id="reserve"><h3>'+t('Reserve a pickup','पिकअप बुक करें')+'</h3>'+(d.stock.some(s=>s.qty&&options(s))?'<form class="stack" data-kind="claim">'+select('stock',d.stock.filter(s=>options(s)),t('From','कहाँ से'))+'<label>'+t('To · closest first','कहाँ तक · सबसे नज़दीक पहले')+'<select name="need"></select></label><div id="match" aria-live="polite"></div>'+quantity+'<label>'+t('Volunteer alias','स्वयंसेवक का उपनाम')+'<input required name="alias" maxlength="32"></label><button>'+t('Reserve items →','बुक करें →')+'</button></form><div id="preview"></div>':t('Add available stock and a request for the same item to enable reservations.','बुकिंग के लिए उपलब्ध सामान और उसी की माँग चाहिए।'))+'</article>'
+  const claimCard='<article id="reserve"><h3>'+t('Reserve a pickup','पिकअप बुक करें')+'</h3>'+(d.stock.some(s=>s.qty&&options(s))?'<form class="stack" data-kind="claim">'+select('stock',d.stock.filter(s=>options(s)),t('From','कहाँ से'))+'<label>'+t('To · closest first','कहाँ तक · सबसे नज़दीक पहले')+'<select name="need"></select></label><div id="match" aria-live="polite"></div>'+quantity+'<label>'+t('Volunteer alias','स्वयंसेवक का उपनाम')+'<input required name="alias" maxlength="32"></label><button>'+t('Reserve items →','बुक करें →')+'</button></form><div class="trip" id="travel"></div><div id="preview"></div>':t('Add available stock and a request for the same item to enable reservations.','बुकिंग के लिए उपलब्ध सामान और उसी की माँग चाहिए।'))+'</article>'
   const inventory=list('stock',t('Pickup points','पिकअप स्थान'),t('Collection point','संग्रह केंद्र'))+list('need',t('Shelter needs','आश्रयों की माँग'),t('Shelter','आश्रय'))
   const advice=d.admin?t('Bookmark this private page. Send volunteer and shelter links separately.','यह निजी पेज बुकमार्क करें। स्वयंसेवक और आश्रय को अलग लिंक भेजें।'):t('Use this browser to finish your pickups.','पिकअप पूरा करने के लिए इसी ब्राउज़र का उपयोग करें।')
   const nav=[['reserve',t('Reserve','बुक करें')],['stock',t('Pickup points','पिकअप स्थान')],['need',t('Shelter needs','माँग')],['history',t('Pickup log','पिकअप सूची')]]
@@ -221,9 +240,11 @@ function render(d,action='view'){
     el.focus({preventScroll:true})
     el.scrollIntoView({block:'start'})
   }
+  for(const r of mine)Trip.mount(document.getElementById('trip-'+r.id),[stock(r),shelter(r.need)])
   for(const btn of page.querySelectorAll('[data-rescue]')){
     const r=held.find(x=>x.id===btn.dataset.rescue)
     RouteMap.draw(document.getElementById('route-'+r.id),stock(r),r.plan.map(s=>({point:shelter(s.need),qty:s.qty})),shelter(r.need))
+    Trip.mount(document.getElementById('trip-'+r.id),[stock(r),...r.plan.map(s=>shelter(s.need))])
     btn.onclick=()=>send('rescue',{id:r.id,plan:r.plan})
   }
   const claim=page.querySelector('[data-kind=claim]')
@@ -232,7 +253,9 @@ function render(d,action='view'){
     need.onchange=()=>{
       const s=d.stock.find(x=>x.id===stock.value),n=shelter(need.value)
       qty.max=Math.min(s.qty,n.qty)
-      document.querySelector('#match').textContent=n.name+' · '+n.area+' · '+distance(s,n)+(s.pin&&n.pin?t(' straight line',' सीधी दूरी'):'')+t(' · Up to ',' · अधिकतम ')+qty.max+' '+itemName(s.item).toLowerCase()
+      document.querySelector('#match').textContent=n.name+' · '+n.area+' · '+distance(s,n)+t(' · Up to ',' · अधिकतम ')+qty.max+' '+itemName(s.item).toLowerCase()
+      document.querySelector('#match').insertAdjacentHTML('beforeend',needTime(n))
+      Trip.mount(document.querySelector('#travel'),[s,n])
       RouteMap.draw(document.querySelector('#preview'),s,[{point:n}])
     }
     stock.onchange=()=>{need.innerHTML=options(d.stock.find(x=>x.id===stock.value));need.onchange()}
@@ -271,6 +294,12 @@ function render(d,action='view'){
     e.preventDefault()
     const data=formData(f),kind=f.dataset.kind
     if(kind==='claim'){
+      const fingerprint=JSON.stringify(data)
+      if(f.dataset.pending!==fingerprint){
+        f.dataset.pending=fingerprint
+        f.dataset.claimId=crypto.randomUUID()
+      }
+      data.claimId=f.dataset.claimId
       data.requestVersion=shelter(data.need).version
       data.stockVersion=d.stock.find(s=>s.id===data.stock).version
     }

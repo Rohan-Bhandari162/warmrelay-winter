@@ -16,7 +16,8 @@ function post(d,b){
   check(['stock','need'].includes(b.kind) && Number.isInteger(b.qty) && b.qty>0 && b.qty<=10000,'Enter 1–10,000 items.')
   const pin=Locations.parse(b.pin)
   check(pin!==false,'Enter latitude and longitude separated by a comma, or leave the meeting point blank.')
-  d[b.kind].push({id:uid(),item,area,pin,name:label(b.name),qty:b.qty,urgent:b.kind==='need' && b.urgent===true})
+  d[b.kind].push({id:uid(),item,area,pin,name:label(b.name),qty:b.qty,urgent:b.kind==='need' && b.urgent===true,
+    ...(b.kind==='need'?{updatedAt:Date.now()}:{})})
 }
 function validate(b){
   check(typeof b?.user==='string' && /^[a-f0-9-]{36}$/.test(b.user),'Invalid browser ID.')
@@ -62,6 +63,7 @@ function updateDrive(b,row){
   const volunteerKey=()=>d.volunteer?row.invite+'.v'+d.volunteer:row.invite
   const receiptKey=r=>row.invite+'.s'+r.token
   const now=Date.now()
+  let replayed=false
   const ticket=d.runs.find(r=>r.token && r.expires>now && receiptKey(r)===b.key)
   check(admin||(b.key===volunteerKey()&&(!d.inviteUntil||d.inviteUntil>now))||ticket,'Link unavailable, expired or already used. Ask the coordinator for help.',404)
   for(const x of [...d.stock,...d.need]){
@@ -88,6 +90,7 @@ function updateDrive(b,row){
       delete ticket.expires
       // Reopen unmet demand, but do not guess where the disputed items are.
       n.qty+=ticket.qty-b.qty
+      if(ticket.qty>b.qty)n.updatedAt=now
       n.version++
       receipt.received=b.qty
     }
@@ -130,6 +133,7 @@ function updateDrive(b,row){
     check(n && Number.isInteger(b.qty) && b.qty>=0 && b.qty<=10000,'Enter 0–10,000 items still needed.')
     check(n.version===b.version,'Request changed. Refresh before editing.',409)
     n.version++
+    n.updatedAt=now
     // Preserve oldest commitments first. Excess stays with its carrier.
     let remaining=b.qty
     for(const r of d.runs.slice().reverse()){
@@ -167,7 +171,18 @@ function updateDrive(b,row){
     }
     if(left)d.runs.unshift({...run,id:uid(),qty:left})
   }
-  if(b.action==='claim'){
+  // Split runs inherit the original claim fields, so even a late retry after a
+  // change of destination or return cannot create a second reservation.
+  if(b.action==='claim' && b.claimId!==undefined){
+    check(typeof b.claimId==='string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(b.claimId),'Invalid reservation ID.')
+    const prior=d.runs.find(r=>r.claimId===b.claimId)
+    if(prior){
+      check(prior.user===b.user && prior.stock===b.stock && prior.claimNeed===b.need &&
+        prior.claimQty===b.qty && prior.alias===label(b.alias),'Reservation ID already used. Refresh and check your pickups.',409)
+      replayed=true
+    }
+  }
+  if(b.action==='claim' && !replayed){
     const s=d.stock.find(x=>x.id===b.stock), n=d.need.find(x=>x.id===b.need)
     check(s && n && Number.isInteger(b.qty) && b.qty>0,'Choose a pickup, shelter and whole quantity.')
     check(s.item===n.item,'Choose the same item for pickup and delivery.')
@@ -177,7 +192,8 @@ function updateDrive(b,row){
     check(s.qty>=b.qty && n.qty>=b.qty,'Another pickup changed availability. Refresh and try again.',409)
     s.qty-=b.qty
     n.qty-=b.qty
-    d.runs.unshift({id:uid(),stock:s.id,need:n.id,qty:b.qty,user:b.user,alias:label(b.alias),status:'Reserved',reservedAt:now})
+    d.runs.unshift({id:uid(),stock:s.id,need:n.id,qty:b.qty,user:b.user,alias:label(b.alias),status:'Reserved',reservedAt:now,
+      ...(b.claimId?{claimId:b.claimId,claimNeed:n.id,claimQty:b.qty}:{})})
   }
   if(['deliver','release'].includes(b.action)){
     check(run?.status==='Reserved'||(b.action==='release' && run?.status==='Needs rerouting'),'Pickup changed. Refresh before proceeding.',409)
@@ -193,12 +209,12 @@ function updateDrive(b,row){
       run.reportedAt=now
     }
   }
-  const runs=d.runs.map(({user,token,expires,...r})=>({
+  const runs=d.runs.map(({user,token,expires,claimId,claimNeed,claimQty,...r})=>({
     ...r,mine:user===b.user,
     ...(admin && token && expires>now?{receiptKey:receiptKey({token}),expires}:{}),
     ...(user===b.user && r.status==='Needs rerouting'?{plan:rescuePlan(d,r)}:{})
   }))
   const {volunteer,...board}=d
-  return {data:JSON.stringify(d),output:{...board,admin,legacy:!volunteer,invite:volunteerKey(),runs,decision:'Cedar allowed '+b.action}}
+  return {data:JSON.stringify(d),output:{...board,admin,legacy:!volunteer,invite:volunteerKey(),runs,decision:'Cedar allowed '+b.action,...(replayed?{replayed:true}:{})}}
 }
 module.exports={check,validate,createDrive,updateDrive}

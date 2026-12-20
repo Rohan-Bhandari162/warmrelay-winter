@@ -17,14 +17,14 @@ function processDrive(b){
   check(typeof b.key==='string','Missing invite.')
   const row=db.prepare('SELECT * FROM drives WHERE invite=? OR admin=?').get(b.key.split('.')[0],b.key)
   const {data,output}=updateDrive(b,row)
-  if(b.action!=='view') db.prepare('UPDATE drives SET data=? WHERE invite=?').run(data,row.invite)
+  if(b.action!=='view' && !output.replayed) db.prepare('UPDATE drives SET data=? WHERE invite=?').run(data,row.invite)
   return output
 }
 const server=http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
-  res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+  res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self' https://routing.openstreetmap.de; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
   try{
-    if(req.method==='GET' && ['/','/app.js','/locations.js','/style.css','/map.js','/view.js','/leaflet.js','/leaflet.css'].includes(req.url)){
+    if(req.method==='GET' && ['/','/app.js','/locations.js','/style.css','/map.js','/view.js','/trip.js','/leaflet.js','/leaflet.css'].includes(req.url)){
       res.setHeader('Content-Type',(req.url==='/'?'text/html':req.url.endsWith('.css')?'text/css':'text/javascript')+'; charset=utf-8')
       const asset=req.url.startsWith('/leaflet.')?'node_modules/leaflet/dist'+req.url
         :req.url==='/locations.js'?'src/locations.js'

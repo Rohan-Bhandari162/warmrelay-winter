@@ -21,6 +21,7 @@
     "@aws-sdk/client-dynamodb": "^3.1194.0",
     "dynalite": "^4.0.0",
     "esbuild": "^0.28.2",
-    "fflate": "^0.8.4"
+    "fflate": "^0.8.4",
+    "playwright-core": "1.66.1"
   }
 }
