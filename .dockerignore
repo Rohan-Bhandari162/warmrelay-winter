@@ -1,11 +1,6 @@
 *
 !package*.json
-!server.js
-!drive.js
-!rules.cedar
-!app.js
-!locations.js
-!map.js
-!view.js
-!index.html
-!style.css
+!src/
+!src/**
+!public/
+!public/**

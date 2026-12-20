@@ -1,5 +1,6 @@
 const http = require('node:http')
 const fs = require('node:fs')
+const path = require('node:path')
 const {DatabaseSync} = require('node:sqlite')
 const {randomUUID:uid} = require('node:crypto')
 const {check,validate,createDrive,updateDrive}=require('./drive')
@@ -25,8 +26,10 @@ const server=http.createServer(async(req,res)=>{
   try{
     if(req.method==='GET' && ['/','/app.js','/locations.js','/style.css','/map.js','/view.js','/leaflet.js','/leaflet.css'].includes(req.url)){
       res.setHeader('Content-Type',(req.url==='/'?'text/html':req.url.endsWith('.css')?'text/css':'text/javascript')+'; charset=utf-8')
-      const path=req.url.startsWith('/leaflet.')?'node_modules/leaflet/dist'+req.url:req.url==='/'?'index.html':req.url.slice(1)
-      return res.end(fs.readFileSync(path))
+      const asset=req.url.startsWith('/leaflet.')?'node_modules/leaflet/dist'+req.url
+        :req.url==='/locations.js'?'src/locations.js'
+        :req.url==='/'?'public/index.html':'public'+req.url
+      return res.end(fs.readFileSync(path.join(__dirname,'..',asset)))
     }
     check(req.method==='POST' && req.url==='/api','Unknown route',404)
     let body=''

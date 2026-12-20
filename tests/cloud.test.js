@@ -3,7 +3,7 @@ const assert=require('node:assert/strict')
 const {once}=require('node:events')
 const dynalite=require('dynalite')
 const {DynamoDBClient,CreateTableCommand}=require('@aws-sdk/client-dynamodb')
-const {makeHandler}=require('./lambda')
+const {makeHandler}=require('../src/lambda')
 const origin='https://main.example.test'
 
 test('Lambda uses conditional writes across concurrent workers and preserves rerouted inventory',async t=>{

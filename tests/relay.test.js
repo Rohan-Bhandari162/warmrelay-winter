@@ -1,5 +1,5 @@
 process.env.DB=':memory:'
-const server=require('./server')
+const server=require('../src/server')
 const test=require('node:test'), assert=require('node:assert/strict')
 test('competing volunteers, permissions, rollback and totals',async t=>{
   server.listen(0,'127.0.0.1')

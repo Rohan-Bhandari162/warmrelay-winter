@@ -1,6 +1,6 @@
 // Local only. Exercise a small group's simultaneous claims without spending AWS credits.
 process.env.DB=':memory:'
-const server=require('../server')
+const server=require('../src/server')
 const assert=require('node:assert/strict')
 const {once}=require('node:events')
 async function burst(){

@@ -4,9 +4,9 @@ This creates a public demo with an empty database. SQLite files, previous drive 
 
 ## Sign in and deploy
 
-Use Node 24 or 26, npm and [AWS CLI v2 with browser login](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html). On Windows run **Deploy-WarmRelay.cmd** from the project folder. It uses the local CLI when present, checks the warmrelay profile, prompts for sign-in if necessary, tests, packages, deploys and checks the result. Choose a deployment role in the intended account. Keep AWS credentials and sign-in links private.
+Use Node 24 or 26, npm and [AWS CLI v2 with browser login](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html). On Windows run [cloud/Deploy-WarmRelay.cmd](Deploy-WarmRelay.cmd). The launcher switches to the repository root, checks the warmrelay profile, prompts for sign-in if necessary, tests, packages, deploys and checks the result. Choose a deployment role in the intended account. Keep AWS credentials and sign-in links private.
 
-Equivalent commands for a fresh clone with AWS CLI on PATH
+For a fresh clone with AWS CLI on PATH, run these commands from the repository root.
 
     aws login --profile warmrelay --region ap-south-1
     npm ci
@@ -19,9 +19,9 @@ The CLI defaults to profile warmrelay and region ap-south-1. Override AWS_PROFIL
 
 ## What gets deployed
 
-Amplify Hosting serves just index.html, app.js and style.css over HTTPS. An HTTP API exposes POST /api. CORS allows the Amplify branch origin. Lambda runs the same Cedar and drive logic as the local server. DynamoDB uses a strongly consistent read and a conditional write on a revision number. Concurrent changes return HTTP 409. The partition key is a random volunteer invite. The coordinator key adds a separate random secret. Each drive has a 390,000-byte snapshot limit. Use small drives, leave room for deliveries and start new drives before the limit.
+Amplify Hosting serves the browser files in [public/](../public/), the shared location module and Leaflet assets over HTTPS. API Gateway exposes POST /api. CORS allows the Amplify branch origin. Lambda runs the same Cedar and drive logic as the local server. DynamoDB uses a strongly consistent read and a conditional write on a revision number. Concurrent changes return HTTP 409. A random drive identifier serves as the partition key. New coordinator, volunteer and shelter links each carry a separate secret.
 
-New posts and claims stop when the proposed snapshot reaches 300,000 bytes. This leaves space for in-flight changes below the 390,000-byte ceiling. A very large series of splits can still exhaust that space. Keep this prototype to small events. A receipt shows the revision and API request ID. This is diagnostic information, not independent proof that goods arrived.
+New posts and claims stop when the proposed snapshot reaches 300,000 bytes. This leaves space for in-flight changes below the 390,000-byte ceiling. A very large series of splits can still exhaust that space. Keep this prototype to small events. The drive footer shows the saved version. Expand **Troubleshooting reference** for the API request ID. A separate shelter link records the quantity received. Anyone with that link in another browser can submit it, so share it directly with the shelter.
 
 CloudFormation provisions the infrastructure with a temporary 503 handler on first creation. The script uploads the packaged application directly to Lambda, checks its hash, then uploads a separate ZIP through Amplify's manual deployment API. No GitHub token or public S3 bucket is needed. Re-run the deployment after changes. Do not deploy the template alone. Lambda code is managed by the script separately from the stack.
 

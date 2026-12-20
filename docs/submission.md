@@ -25,7 +25,7 @@ Engineering estimates from 1 to 5. Columns cover impact, originality, emotion, f
 
 ## Recording and submission
 
-Use WarmRelay-Winter.mp4 (2:12). At 01:00 the volunteer reviews the mapped split. At 01:28 a shelter records a shortage. At 01:53 selected AWS CLI results show the revision moving from 13 to 14 after the return. Narration uses locally generated Kokoro speech. The six profiles and public meeting points are fictional examples. See DEMO.md for timings. Keep private links out of frame.
+Use the local file WarmRelay-Winter.mp4 (2:12). At 01:00 the volunteer reviews the mapped split. At 01:28 a shelter records a shortage. At 01:53 selected AWS CLI results show the revision moving from 13 to 14 after the return. Narration uses locally generated Kokoro speech. The six profiles and public meeting points are fictional examples. See the [demo walkthrough](demo/README.md) for timings. Keep private links out of frame.
 
 - [ ] Confirm check-in and AWS Builder Center student verification for each member. Check the earlier verification timing in fast-track section 06 and 2027/2028 eligibility separately.
 - [ ] Review narration and check the public repository signed out.

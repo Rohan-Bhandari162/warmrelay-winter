@@ -24,7 +24,7 @@ async function verify({Web,Endpoint}){
       const source=await js.text()
       if((await html.text()).includes('map.js')&&source.includes(Endpoint)&&source.includes('RouteMap.draw')){
         const assets=await Promise.all(['view.js','map.js','leaflet.js','leaflet.css','locations.js'].map(name=>fetch(Web+'/'+name)))
-        if(assets.every(r=>r.ok) && (await assets[4].text()).trim()===fs.readFileSync('locations.js','utf8').trim() && (await assets[0].text()).includes('setupLog') && (await assets[1].text()).includes('RouteMap'))break
+        if(assets.every(r=>r.ok) && (await assets[4].text()).trim()===fs.readFileSync('src/locations.js','utf8').trim() && (await assets[0].text()).includes('setupLog') && (await assets[1].text()).includes('RouteMap'))break
       }
     }catch{}
     if(i===23)throw Error('Amplify content not visible yet. Retry with --verify.')

@@ -1,16 +1,17 @@
 {
-  "name": "amazon_winter_hack",
+  "name": "warmrelay",
   "version": "1.0.0",
-  "description": "",
-  "main": "server.js",
+  "private": true,
+  "description": "Coordinate winter donations, volunteer pickups and shelter receipts.",
+  "main": "src/server.js",
   "scripts": {
     "test": "node --test",
-    "start": "node server.js",
+    "test:burst": "node tests/burst.js",
+    "test:mobile": "node tests/mobile-check.cjs",
+    "start": "node src/server.js",
     "build:aws": "node cloud/build.js",
     "deploy:aws": "node cloud/deploy.js"
   },
-  "keywords": [],
-  "author": "",
   "type": "commonjs",
   "dependencies": {
     "@cedar-policy/cedar-wasm": "^4.16.0",

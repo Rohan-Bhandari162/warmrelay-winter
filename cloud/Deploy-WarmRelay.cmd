@@ -1,6 +1,6 @@
 @echo off
 setlocal
-cd /d "%~dp0"
+cd /d "%~dp0.."
 set "AWS_REGION=ap-south-1"
 set "AWS_PROFILE=warmrelay"
 set "AWS_PAGER="

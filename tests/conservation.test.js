@@ -1,7 +1,7 @@
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const {randomUUID}=require('node:crypto')
-const {createDrive,updateDrive}=require('./drive')
+const {createDrive,updateDrive}=require('../src/drive')
 
 function fixture(){
   const row={admin:randomUUID(),invite:randomUUID(),data:JSON.stringify(createDrive({name:'Test',sample:true}))}

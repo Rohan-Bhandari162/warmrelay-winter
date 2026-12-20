@@ -2,7 +2,7 @@ const fs = require('node:fs')
 const {randomUUID:uid} = require('node:crypto')
 const cedar = require('@cedar-policy/cedar-wasm/nodejs')
 const Locations=require('./locations')
-const staticPolicies = fs.readFileSync('rules.cedar','utf8')
+const staticPolicies = fs.readFileSync(require('node:path').join(__dirname,'rules.cedar'),'utf8')
 function check(ok,message,status=400){
   if(!ok) throw Object.assign(new Error(message),{status})
 }

@@ -11,9 +11,9 @@ function archive(name,files){
   return bytes
 }
 function backend(){
-  const build=esbuild.buildSync({entryPoints:['lambda.js'],platform:'node',target:'node24',
+  const build=esbuild.buildSync({entryPoints:['src/lambda.js'],platform:'node',target:'node24',
     bundle:true,write:false,external:['@cedar-policy/cedar-wasm/nodejs']})
-  const files={'index.js':build.outputFiles[0].contents,'rules.cedar':fs.readFileSync('rules.cedar')}
+  const files={'index.js':build.outputFiles[0].contents,'rules.cedar':fs.readFileSync('src/rules.cedar')}
   const cedar='node_modules/@cedar-policy/cedar-wasm/'
   for(const file of ['package.json','nodejs/package.json','nodejs/cedar_wasm.js','nodejs/cedar_wasm_bg.wasm']){
     files[cedar+file]=fs.readFileSync(cedar+file)
@@ -23,13 +23,14 @@ function backend(){
 function frontend(endpoint){
   const url=new URL(endpoint)
   if(url.protocol!=='https:'||url.pathname!=='/api')throw Error('Expected HTTPS API endpoint')
-  const js=fs.readFileSync('app.js','utf8')
+  const js=fs.readFileSync('public/app.js','utf8')
   const code=js.replace("const apiEndpoint='/api'","const apiEndpoint="+JSON.stringify(url.href))
   if(js===code)throw Error('Missing frontend API setting')
-  const html=fs.readFileSync('index.html','utf8').replace('<meta charset="utf-8">',
+  const html=fs.readFileSync('public/index.html','utf8').replace('<meta charset="utf-8">',
     `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; connect-src ${url.origin}; style-src 'self' 'unsafe-inline'; base-uri 'none'; object-src 'none'">`)
   const files={'index.html':Buffer.from(html),'app.js':Buffer.from(code)}
-  for(const name of ['locations.js','style.css','map.js','view.js'])files[name]=fs.readFileSync(name)
+  files['locations.js']=fs.readFileSync('src/locations.js')
+  for(const name of ['style.css','map.js','view.js'])files[name]=fs.readFileSync('public/'+name)
   for(const name of ['leaflet.js','leaflet.css'])files[name]=fs.readFileSync('node_modules/leaflet/dist/'+name)
   files['leaflet-license.txt']=fs.readFileSync('node_modules/leaflet/LICENSE')
   return archive('site',files)

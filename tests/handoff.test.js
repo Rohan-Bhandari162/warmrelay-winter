@@ -1,8 +1,8 @@
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const {randomUUID}=require('node:crypto')
-const {createDrive,updateDrive}=require('./drive')
-const Locations=require('./locations')
+const {createDrive,updateDrive}=require('../src/drive')
+const Locations=require('../src/locations')
 
 function fixture(legacy=false){
   const d=createDrive({sample:true,name:'Test'})

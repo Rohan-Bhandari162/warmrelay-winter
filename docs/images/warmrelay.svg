@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 330" width="1200" height="330" role="img" aria-labelledby="title subtitle">
+<title id="title">WarmRelay</title>
+<desc id="subtitle">Winter relief in India. One pickup. One promise.</desc>
+<defs>
+  <clipPath id="frame"><rect width="1200" height="330" rx="28"/></clipPath>
+  <clipPath id="window"><circle cx="951" cy="175" r="192"/></clipPath>
+</defs>
+<g clip-path="url(#frame)">
+  <rect width="1200" height="330" fill="#153f38"/>
+  <g font-family="Georgia,serif" fill="#fff4da">
+    <text x="66" y="80" fill="#ffcb81" font-family="Arial,sans-serif" font-size="20" font-weight="bold" letter-spacing="4">WINTER RELIEF  /  INDIA</text>
+    <text x="60" y="195" font-size="112" letter-spacing="-5">WarmRelay</text>
+    <text x="66" y="265" font-size="41">One pickup. <tspan font-style="italic" fill="#ffcb81">One promise.</tspan></text>
+  </g>
+  <path d="M595 255 C721 254 613 65 725 75 Q810 78 867 224" fill="none" stroke="#94bcb1" stroke-width="2.5" stroke-dasharray="6 10" stroke-linecap="round"/>
+  <g fill="#ffcb81"><circle cx="595" cy="255" r="6"/><circle cx="725" cy="75" r="6"/></g>
+  <circle cx="951" cy="175" r="206" fill="none" stroke="#548077" stroke-width="2"/>
+  <g clip-path="url(#window)">
+    <!-- Reuse the delivery van illustration from the application. -->
+    <g transform="translate(759 -39) scale(.8)">
+<defs><pattern id="snow" width="81" height="72" patternUnits="userSpaceOnUse"><circle cx="18" cy="14" r="2" fill="white"/><circle cx="61" cy="48" r="1.5" fill="white"/></pattern>
+<g id="pine" fill="#143936"><path d="M0 0l-34 77h17l-34 62H51L17 77h17Z"/><path d="M0 0l-19 43L0 32l19 11" fill="#faf5df"/></g></defs>
+<rect width="480" height="520" fill="#235754"/><rect width="480" height="360" fill="url(#snow)"/>
+<circle cx="321" cy="128" r="76" fill="#ffce87"/>
+<path fill="#96bab0" d="M0 143L155 260 277 150 480 298V400H0"/>
+<path fill="#fff4da" d="M199 220L277 150 369 217 302 194 279 209 258 191Z"/>
+<path fill="#588581" d="M0 280Q150 350 480 187V520H0"/>
+<path fill="#f8eed6" d="M0 269Q190 346 480 272V520H0"/>
+<use href="#pine" transform="translate(45 146) scale(1.25)"/><use href="#pine" x="432" y="174"/>
+<path d="M0 380Q200 319 480 363V520H0" fill="#b7d5c9"/>
+<path d="M-15 468Q200 364 495 424" stroke="#fff4da" fill="none" stroke-width="68"/>
+<g transform="translate(96 284) rotate(-6 130 70)">
+<path fill="#e75932" d="M0 108V18Q0 0 18 0H184L240 65H263V108Z"/>
+<path fill="#163a37" d="M163 15H180L222 64H163Z"/>
+<path stroke="#ffda99" stroke-width="5" d="M0 81H262"/>
+<text x="24" y="57" font-size="48" fill="#fff4da">❋</text>
+<circle cx="51" cy="108" r="26" fill="#153835"/><circle cx="209" cy="108" r="26" fill="#153835"/>
+<circle cx="51" cy="108" r="10" fill="#fff4da"/><circle cx="209" cy="108" r="10" fill="#fff4da"/>
+<rect x="22" y="-22" width="120" height="22" rx="10" fill="#f4bc5e"/><rect x="32" y="-44" width="105" height="22" rx="10" fill="#ed8156"/><path stroke="#163a37" stroke-width="7" d="M55 -44V0M112 -44V0"/></g></g>
+  </g>
+</g>
+</svg>

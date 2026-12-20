@@ -3,7 +3,7 @@ const {chromium}=require('playwright-core')
 const assert=require('node:assert/strict')
 const {once}=require('node:events')
 process.env.DB=':memory:'
-const server=require('./server')
+const server=require('../src/server')
 async function main(){
   server.listen(0,'127.0.0.1')
   await once(server,'listening')
